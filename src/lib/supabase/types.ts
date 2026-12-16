@@ -336,6 +336,10 @@ export type Database = {
         Args: { p_customer_id: string; p_reservation_id: string; p_contact_name: string; p_contact_email: string; p_whatsapp_number: string; p_payment_method: string; p_transaction_id: string; p_merchant_code: string; p_status_token: string; p_promo_code?: string | null };
         Returns: { order_id: string; status_token: string }[];
       };
+      admin_delete_event: {
+        Args: { p_event_id: string; p_force?: boolean };
+        Returns: { deleted_orders: number; deleted_tickets: number }[];
+      };
       submit_guest_manual_payment: {
         Args: { p_reservation_id: string; p_contact_name: string; p_phone: string; p_payment_method: string; p_transaction_id: string; p_merchant_code: string; p_status_token: string; p_promo_code?: string | null };
         Returns: { order_id: string; status_token: string }[];

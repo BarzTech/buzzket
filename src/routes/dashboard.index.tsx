@@ -60,7 +60,21 @@ const emptyProfile: ProfileForm = {
   payoutAccount: "",
 };
 
+/** Server validation errors arrive as zod JSON; show their messages as plain text. */
+function readableError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  if (!message.trim().startsWith("[")) return message;
+  try {
+    const issues = JSON.parse(message) as Array<{ message?: string; path?: string[] }>;
+    return issues.map((issue) => `${issue.path?.join(".") ? `${issue.path.join(".")}: ` : ""}${issue.message ?? "Invalid value"}`).join(" ");
+  } catch {
+    return "Some details are missing or invalid. Check the form and try again.";
+  }
+}
+
 export const Route = createFileRoute("/dashboard/")({
+  // Private, per-user pages: render in the browser only so SSR never shows another view (or other organisers' events).
+  ssr: false,
   head: () => ({
     meta: [
       { title: "Organizer Dashboard - Buzzket" },
@@ -143,7 +157,12 @@ function Dashboard() {
   };
 
   const saveProfileMutation = useMutation({
-    mutationFn: () => saveMyOrganizerProfile({ data: { accessToken, ...profileForm } }),
+    mutationFn: () => {
+      if (profileForm.displayName.trim().length < 2) throw new Error("Enter a display name of at least 2 characters.");
+      if (profileForm.payoutMethod.trim().length < 2) throw new Error("Choose how you want to be paid.");
+      if (profileForm.payoutAccount.trim().length < 3) throw new Error("Enter the Mobile Money number or account where payouts should go.");
+      return saveMyOrganizerProfile({ data: { accessToken, ...profileForm } });
+    },
     onSuccess: () => {
       setProfileSaved(true);
       invalidateOrganizerQueries();
@@ -417,7 +436,7 @@ function Dashboard() {
                         <Label htmlFor="payout-note">Note</Label>
                         <Textarea id="payout-note" value={payoutNote} onChange={(e) => setPayoutNote(e.target.value)} />
                       </div>
-                      {requestPayoutMutation.error && <p className="text-sm text-destructive">{requestPayoutMutation.error.message}</p>}
+                      {requestPayoutMutation.error && <p className="text-sm text-destructive">{readableError(requestPayoutMutation.error)}</p>}
                       <Button
                         type="submit"
                         disabled={!accessToken || requestPayoutMutation.isPending || Number(payoutAmount) <= 0}
@@ -491,7 +510,7 @@ function Dashboard() {
                     />
                   </div>
 
-                  {saveProfileMutation.error && <p className="text-sm text-destructive">{saveProfileMutation.error.message}</p>}
+                  {saveProfileMutation.error && <p className="text-sm text-destructive">{readableError(saveProfileMutation.error)}</p>}
                   {profileSaved && (
                     <div className="flex items-center gap-2 text-sm text-primary">
                       <CheckCircle2 className="h-4 w-4" /> Settings saved

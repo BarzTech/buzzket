@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
-import { normalizePhoneNumber } from "@/lib/payments/phone";
+import { normalizePhoneNumber, samePhoneNumber } from "@/lib/payments/phone";
 
 import { getSupabaseAdmin } from "../supabase/server";
 
@@ -117,7 +117,7 @@ export const bootstrapOrganizerProfile = createServerFn({ method: "POST" })
     let recoveryPhone: string;
     try { recoveryPhone = normalizePhoneNumber(data.recoveryPhone); }
     catch { throw new Error("Enter a valid recovery phone number in international format."); }
-    if (user.phone !== recoveryPhone || !user.phone_confirmed_at) {
+    if (!samePhoneNumber(user.phone, recoveryPhone) || !user.phone_confirmed_at) {
       throw new Error("Verify this recovery phone by SMS before completing organiser registration.");
     }
     const { data: existing, error: existingError } = await supabase

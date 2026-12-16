@@ -210,13 +210,29 @@ export const updateAdminPayout = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export type DeleteEventResult =
+  | { ok: true; deletedOrders: number; deletedTickets: number }
+  | { ok: false; needsConfirmation: true; orders: number; tickets: number };
+
+/**
+ * Deletes an event. If it has orders, the first call returns the counts so the
+ * admin can confirm; calling again with force removes the orders and tickets too.
+ */
 export const deleteAdminEvent = createServerFn({ method: "POST" })
-  .validator(adminRequestSchema.extend({ eventId: z.string().min(1) }))
-  .handler(async ({ data: request }) => {
+  .validator(adminRequestSchema.extend({ eventId: z.string().min(1), force: z.boolean().optional() }))
+  .handler(async ({ data: request }): Promise<DeleteEventResult> => {
     const supabase = await requireAdmin(request.accessToken);
-    const { error } = await supabase.from("events").delete().eq("id", request.eventId);
-    if (error) throw new Error(error.message);
-    return { ok: true };
+    const { data, error } = await supabase.rpc("admin_delete_event", {
+      p_event_id: request.eventId,
+      p_force: request.force ?? false,
+    });
+    if (error) {
+      const match = /HAS_ORDERS:(\d+):(\d+)/.exec(error.message);
+      if (match) return { ok: false, needsConfirmation: true, orders: Number(match[1]), tickets: Number(match[2]) };
+      throw new Error(error.message);
+    }
+    const row = data?.[0];
+    return { ok: true, deletedOrders: row?.deleted_orders ?? 0, deletedTickets: row?.deleted_tickets ?? 0 };
   });
 
 export type AdminEvent = {

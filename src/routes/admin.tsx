@@ -1061,7 +1061,7 @@ function SettingsSection({
 
 // ─── Main AdminPage ────────────────────────────────────────────────────────────
 
-function PaymentVerificationSection() {
+function PaymentVerificationSection({ onChanged }: { onChanged: () => void }) {
   const [items, setItems] = useState<ManualVerificationItem[]>([]);
   const [status, setStatus] = useState("pending");
   const [provider, setProvider] = useState("all");
@@ -1113,6 +1113,8 @@ function PaymentVerificationSection() {
         setNotice(res.sms.sent ? "Ticket SMS sent again." : `SMS failed: ${res.sms.message}`);
       }
       await load();
+      // Keep Orders, Overview and the badge counts in step with the decision just made.
+      onChanged();
     } catch (e) {
       setError(e instanceof Error ? e.message : `Could not ${action} payment.`);
     } finally {
@@ -1197,7 +1199,7 @@ function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const reloadAll = useCallback(() => {
     const load = async () => {
       const supabase = getSupabaseBrowserClient();
       const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
@@ -1227,6 +1229,10 @@ function AdminPage() {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    reloadAll();
+  }, [reloadAll]);
 
   const stats: AdminStats = {
     ...computeAdminStats(payouts, orders),
@@ -1287,11 +1293,22 @@ function AdminPage() {
         const accessToken = data.session?.access_token;
         if (!accessToken) throw new Error("Admin session missing.");
 
-        await deleteAdminEvent({ data: { accessToken, eventId: id } });
-        setAdminEvents((prev) => prev.filter((e) => e.id !== id));
+        let result = await deleteAdminEvent({ data: { accessToken, eventId: id } });
+        if (!result.ok) {
+          const ordersText = `${result.orders} order${result.orders === 1 ? "" : "s"}`;
+          const ticketsText = `${result.tickets} ticket${result.tickets === 1 ? "" : "s"}`;
+          const confirmed = window.confirm(
+            `This event has ${ordersText} and ${ticketsText}.\n\n` +
+            `Deleting it also permanently deletes those orders, tickets and payment records. ` +
+            `Anyone holding these tickets won't be able to get in.\n\nDelete the event and its orders?`,
+          );
+          if (!confirmed) return;
+          result = await deleteAdminEvent({ data: { accessToken, eventId: id, force: true } });
+        }
+        if (result.ok) setAdminEvents((prev) => prev.filter((e) => e.id !== id));
       } catch (err) {
         console.error("Failed to delete event", err);
-        alert("Failed to delete event.");
+        alert(err instanceof Error ? `Couldn't delete the event: ${err.message}` : "Couldn't delete the event.");
       }
     },
     [],
@@ -1392,7 +1409,7 @@ function AdminPage() {
                 onOpenPayments={() => setActiveTab("payments")}
               />
             )}
-            {activeTab === "payments" && <PaymentVerificationSection />}
+            {activeTab === "payments" && <PaymentVerificationSection onChanged={reloadAll} />}
             {activeTab === "events" && (
               <EventsSection events={adminEvents} onDeleteEvent={handleDeleteEvent} />
             )}

@@ -6,7 +6,7 @@ import { Logo } from "@/components/logo";
 import { useAuth } from "@/lib/auth/context";
 import { bootstrapOrganizerProfile } from "@/lib/data/organizers";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { normalizePhoneNumber } from "@/lib/payments/phone";
+import { normalizePhoneNumber, samePhoneNumber } from "@/lib/payments/phone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,7 +50,7 @@ function OrganizerRegister() {
     const session = data.session;
     if (!session) throw new Error("Verify your email and sign in, then return here to verify the recovery phone.");
 
-    if (session.user.phone === phone && session.user.phone_confirmed_at) {
+    if (samePhoneNumber(session.user.phone, phone) && session.user.phone_confirmed_at) {
       await bootstrapOrganizerProfile({ data: { accessToken: session.access_token, displayName, recoveryPhone: phone } });
       navigate({ to: "/dashboard" });
       return;

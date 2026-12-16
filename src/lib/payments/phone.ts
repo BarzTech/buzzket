@@ -14,3 +14,10 @@ export function normalizePhoneNumber(input: string): string {
   }
   return parsed.number;
 }
+
+/** Supabase Auth returns phones without the leading "+"; compare E.164 numbers ignoring it. */
+export function samePhoneNumber(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return false;
+  const strip = (value: string) => value.replace(/[^\d]/g, "");
+  return strip(a) === strip(b);
+}

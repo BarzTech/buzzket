@@ -33,6 +33,7 @@ import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardFormRouteImport } from './routes/dashboard.form'
 import { Route as EventsEventIdRouteImport } from './routes/events.$eventId'
 import { Route as OrganizerRegisterRouteImport } from './routes/organizer.register'
+import { Route as TicketsIndexRouteImport } from './routes/tickets.index'
 import { Route as TicketsVerifyTokenRouteImport } from './routes/tickets.verify.$token'
 import { Route as ApiTicketsDownloadTokenRouteImport } from './routes/api.tickets.download.$token'
 
@@ -156,6 +157,11 @@ const OrganizerRegisterRoute = OrganizerRegisterRouteImport.update({
   path: '/organizer/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TicketsIndexRoute = TicketsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TicketsRoute,
+} as any)
 const TicketsVerifyTokenRoute = TicketsVerifyTokenRouteImport.update({
   id: '/verify/$token',
   path: '/verify/$token',
@@ -192,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/events/$eventId': typeof EventsEventIdRoute
   '/organizer/register': typeof OrganizerRegisterRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/tickets/': typeof TicketsIndexRoute
   '/tickets/verify/$token': typeof TicketsVerifyTokenRoute
   '/api/tickets/download/$token': typeof ApiTicketsDownloadTokenRoute
 }
@@ -210,7 +217,6 @@ export interface FileRoutesByTo {
   '/resources': typeof ResourcesRoute
   '/scan': typeof ScanRoute
   '/sell-tickets': typeof SellTicketsRoute
-  '/tickets': typeof TicketsRouteWithChildren
   '/admin/forgot-password': typeof AdminForgotPasswordRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/security': typeof AdminSecurityRoute
@@ -220,6 +226,7 @@ export interface FileRoutesByTo {
   '/events/$eventId': typeof EventsEventIdRoute
   '/organizer/register': typeof OrganizerRegisterRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/tickets': typeof TicketsIndexRoute
   '/tickets/verify/$token': typeof TicketsVerifyTokenRoute
   '/api/tickets/download/$token': typeof ApiTicketsDownloadTokenRoute
 }
@@ -249,6 +256,7 @@ export interface FileRoutesById {
   '/events/$eventId': typeof EventsEventIdRoute
   '/organizer/register': typeof OrganizerRegisterRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/tickets/': typeof TicketsIndexRoute
   '/tickets/verify/$token': typeof TicketsVerifyTokenRoute
   '/api/tickets/download/$token': typeof ApiTicketsDownloadTokenRoute
 }
@@ -279,6 +287,7 @@ export interface FileRouteTypes {
     | '/events/$eventId'
     | '/organizer/register'
     | '/dashboard/'
+    | '/tickets/'
     | '/tickets/verify/$token'
     | '/api/tickets/download/$token'
   fileRoutesByTo: FileRoutesByTo
@@ -297,7 +306,6 @@ export interface FileRouteTypes {
     | '/resources'
     | '/scan'
     | '/sell-tickets'
-    | '/tickets'
     | '/admin/forgot-password'
     | '/admin/login'
     | '/admin/security'
@@ -307,6 +315,7 @@ export interface FileRouteTypes {
     | '/events/$eventId'
     | '/organizer/register'
     | '/dashboard'
+    | '/tickets'
     | '/tickets/verify/$token'
     | '/api/tickets/download/$token'
   id:
@@ -335,6 +344,7 @@ export interface FileRouteTypes {
     | '/events/$eventId'
     | '/organizer/register'
     | '/dashboard/'
+    | '/tickets/'
     | '/tickets/verify/$token'
     | '/api/tickets/download/$token'
   fileRoutesById: FileRoutesById
@@ -537,6 +547,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerRegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tickets/': {
+      id: '/tickets/'
+      path: '/'
+      fullPath: '/tickets/'
+      preLoaderRoute: typeof TicketsIndexRouteImport
+      parentRoute: typeof TicketsRoute
+    }
     '/tickets/verify/$token': {
       id: '/tickets/verify/$token'
       path: '/verify/$token'
@@ -555,10 +572,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface TicketsRouteChildren {
+  TicketsIndexRoute: typeof TicketsIndexRoute
   TicketsVerifyTokenRoute: typeof TicketsVerifyTokenRoute
 }
 
 const TicketsRouteChildren: TicketsRouteChildren = {
+  TicketsIndexRoute: TicketsIndexRoute,
   TicketsVerifyTokenRoute: TicketsVerifyTokenRoute,
 }
 

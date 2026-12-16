@@ -51,7 +51,17 @@ const eventSearchSchema = z.object({
   eventId: z.string().optional(),
 });
 
+/** datetime-local inputs take local wall-clock time; toISOString() would shift it to UTC. */
+function toLocalDateTimeInput(value: string) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export const Route = createFileRoute("/dashboard/form")({
+  // Private, per-user pages: render in the browser only so SSR never shows another view (or other organisers' events).
+  ssr: false,
   validateSearch: (search) => eventSearchSchema.parse(search),
   beforeLoad: ({ location }) => requireRoleOrRedirect(["organizer", "admin"], location.href),
   loaderDeps: ({ search: { eventId } }) => ({ eventId }),
@@ -100,7 +110,7 @@ function EventForm() {
           id: event.id,
           title: event.title,
           category: event.category,
-          date: new Date(event.date).toISOString().slice(0, 16),
+          date: toLocalDateTimeInput(event.date),
           venue: event.venue,
           city: event.city,
           image: event.image,
@@ -175,6 +185,8 @@ function EventForm() {
       const user = getStoredUser();
       const payload = {
         ...values,
+        // The input holds the organiser's local time; send an absolute timestamp so the server's time zone can't shift it.
+        date: new Date(values.date).toISOString(),
         accessToken,
         organizerId: (values.id ? event?.organizerId : user?.id) ?? undefined,
       };
@@ -232,7 +244,7 @@ function EventForm() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Category</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value || ""}>
+                      <Select onValueChange={(value) => { if (value) field.onChange(value); }} value={field.value || ""}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select a category" />
@@ -353,7 +365,7 @@ function EventForm() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Who pays the Buzzket platform fee?</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select onValueChange={(value) => { if (value) field.onChange(value); }} value={field.value}>
                       <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                       <SelectContent>
                         <SelectItem value="customer">Customer pays the fee on top of the ticket price</SelectItem>
