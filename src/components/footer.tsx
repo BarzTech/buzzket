@@ -27,9 +27,8 @@ export function Footer() {
           <Link to="/cities" className="hover:text-white">Cities</Link>
         </FooterColumn>
         <FooterColumn title="Host">
-          <Link to="/sell-tickets" className="hover:text-white">Sell tickets</Link>
-          <Link to="/organizer/register" className="hover:text-white">Create organiser account</Link>
-          <Link to="/pricing" className="hover:text-white">Pricing</Link>
+          <Link to="/sell-tickets" className="hover:text-white">Sign up as an organiser</Link>
+          <Link to="/admin/login" search={{ redirect: "/dashboard" }} className="hover:text-white">Organiser sign in</Link>
           <Link to="/resources" className="hover:text-white">Resources</Link>
         </FooterColumn>
         <FooterColumn title="Buzzket">

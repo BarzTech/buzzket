@@ -32,8 +32,6 @@ export function Navbar() {
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
           <Link to="/browse" search={{ q: "" }} className={linkClass} activeProps={activeProps}>Events</Link>
-          <Link to="/sell-tickets" className={linkClass} activeProps={activeProps}>Sell tickets</Link>
-          <Link to="/pricing" className={linkClass} activeProps={activeProps}>Pricing</Link>
           <Link to="/contact" className={linkClass} activeProps={activeProps}>Support</Link>
           {user && <Link to="/tickets" className={linkClass} activeProps={activeProps}>My tickets</Link>}
         </nav>
@@ -86,8 +84,6 @@ export function Navbar() {
         <div className="border-t bg-background md:hidden">
           <nav className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-3 text-sm font-medium" aria-label="Mobile">
             <Link to="/browse" search={{ q: "" }} onClick={close} className="rounded-lg px-3 py-2.5 hover:bg-lilac">Events</Link>
-            <Link to="/sell-tickets" onClick={close} className="rounded-lg px-3 py-2.5 hover:bg-lilac">Sell tickets</Link>
-            <Link to="/pricing" onClick={close} className="rounded-lg px-3 py-2.5 hover:bg-lilac">Pricing</Link>
             <Link to="/contact" onClick={close} className="rounded-lg px-3 py-2.5 hover:bg-lilac">Support</Link>
             {user && (
               <Link to="/tickets" onClick={close} className="flex items-center gap-2 rounded-lg px-3 py-2.5 hover:bg-lilac">

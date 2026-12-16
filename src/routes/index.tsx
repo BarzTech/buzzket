@@ -2,16 +2,13 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import {
-  BarChart3,
   Calendar,
   MapPin,
   MessageCircle,
   MessageSquareText,
-  ScanLine,
   Search,
   Smartphone,
   Ticket as TicketIcon,
-  Wallet,
 } from "lucide-react";
 
 import { CATEGORIES, formatDate, formatUGX } from "@/lib/format";
@@ -29,7 +26,7 @@ export const Route = createFileRoute("/")({
       { title: "Buzzket — Event tickets in Uganda, paid with Mobile Money" },
       { name: "description", content: "Buy tickets for concerts, comedy, festivals and sports across Uganda. No account needed: pay with MTN or Airtel Mobile Money and get your ticket by SMS." },
       { property: "og:title", content: "Buzzket — Event tickets in Uganda" },
-      { property: "og:description", content: "Pay with MTN or Airtel Mobile Money and get your ticket by SMS. Organisers sell, track and scan in one place." },
+      { property: "og:description", content: "Pay with MTN or Airtel Mobile Money and get your ticket by SMS. No account needed." },
     ],
   }),
   // Prefetch without throwing: the landing page still renders if events are unavailable.
@@ -96,7 +93,7 @@ function Landing() {
             </div>
           </div>
 
-          <HeroTicket event={heroEvent} loading={isLoading} />
+          <HeroVisual event={heroEvent} loading={isLoading} />
         </div>
       </section>
 
@@ -165,47 +162,6 @@ function Landing() {
         </div>
       </section>
 
-      {/* Organisers */}
-      <section className="mt-24 bg-ink text-white" aria-labelledby="organisers-heading">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-14 px-4 py-20 sm:px-6 lg:grid-cols-2">
-          <div>
-            <h2 id="organisers-heading" className="font-display text-4xl font-bold leading-tight sm:text-5xl">
-              Hosting an event? Sell out without the spreadsheet.
-            </h2>
-            <p className="mt-6 max-w-lg text-lg leading-8 text-white/75">
-              List your event, take Mobile Money payments your fans already use, watch sales come in live, and scan
-              tickets at the gate with any smartphone.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="rounded-full bg-cta px-7 font-semibold text-cta-foreground hover:bg-cta/90">
-                <Link to="/organizer/register">Create organiser account</Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="rounded-full border-white/30 bg-transparent px-7 text-white hover:bg-white/10 hover:text-white">
-                <Link to="/pricing">See pricing</Link>
-              </Button>
-            </div>
-            <p className="mt-8 text-sm text-white/60">
-              One simple fee: 5% + UGX 500 per ticket. You choose whether buyers or you cover it.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Feature icon={BarChart3} title="Live sales dashboard">
-              Revenue, tickets sold and attendee lists for every event, updated as orders are approved.
-            </Feature>
-            <Feature icon={Wallet} title="Mobile Money built in">
-              Buyers pay MTN or Airtel. We verify each payment before a ticket is issued.
-            </Feature>
-            <Feature icon={ScanLine} title="Scan at the gate">
-              Every ticket has a unique QR code. Scanning on several phones at once never lets one in twice.
-            </Feature>
-            <Feature icon={MessageSquareText} title="Tickets delivered by SMS">
-              No apps or accounts for your fans. They get a download link on their phone.
-            </Feature>
-          </div>
-        </div>
-      </section>
-
       {/* Support */}
       <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6" aria-labelledby="support-heading">
         <div className="flex flex-col items-start justify-between gap-6 rounded-3xl border bg-lilac p-8 md:flex-row md:items-center md:p-10">
@@ -221,64 +177,89 @@ function Landing() {
         </div>
       </section>
 
+      {/* Organiser sign-up: just the entry point; details live on /sell-tickets */}
+      <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6" aria-label="For organisers">
+        <div className="flex flex-col items-start justify-between gap-4 rounded-3xl bg-ink px-8 py-7 text-white sm:flex-row sm:items-center">
+          <p className="font-display text-xl font-semibold sm:text-2xl">Organising an event?</p>
+          <Button asChild size="lg" className="rounded-full bg-cta px-7 font-semibold text-cta-foreground hover:bg-cta/90">
+            <Link to="/sell-tickets">Sign up as an organiser</Link>
+          </Button>
+        </div>
+      </section>
+
       <Footer />
     </div>
   );
 }
 
-/** The hero's signature element: the next event rendered as an admit-one ticket. */
-function HeroTicket({ event, loading }: { event?: EventCardData; loading: boolean }) {
-  if (loading) return <Skeleton className="mx-auto aspect-[4/5] w-full max-w-md rounded-[28px]" />;
+// Crowd at a concert in Abuja. Photo: Ani Augustine on Unsplash (Unsplash License).
+const HERO_PHOTO = "https://images.unsplash.com/photo-1762237807370-41a599e6ab86?auto=format&fit=crop&w=900&h=1100&q=70";
+const HERO_PHOTO_CREDIT = "https://unsplash.com/photos/confetti-falling-on-a-crowd-at-a-concert-swnQTaOz0-o";
 
+/** Hero visual: a real crowd photo, with the next big event pinned on top as a ticket stub. */
+function HeroVisual({ event, loading }: { event?: EventCardData; loading: boolean }) {
+  return (
+    <div className="relative mx-auto w-full max-w-md pb-16 lg:max-w-none lg:pb-10 lg:pl-10">
+      <figure className="relative overflow-hidden rounded-[28px] bg-ink">
+        <img
+          src={HERO_PHOTO}
+          alt="A crowd with hands in the air as confetti falls at a concert"
+          className="aspect-[4/5] w-full object-cover"
+          fetchPriority="high"
+        />
+        <figcaption className="absolute right-3 top-3 rounded-full bg-black/40 px-2.5 py-1 text-[11px] text-white/80 backdrop-blur">
+          <a href={HERO_PHOTO_CREDIT} target="_blank" rel="noreferrer" className="hover:text-white">Photo: Ani Augustine / Unsplash</a>
+        </figcaption>
+      </figure>
+
+      <div className="absolute bottom-0 left-4 right-4 sm:left-auto sm:right-auto sm:w-[22rem] lg:-left-2 lg:bottom-0">
+        {loading ? (
+          <Skeleton className="h-40 w-full rounded-3xl" />
+        ) : (
+          <HeroTicket event={event} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function HeroTicket({ event }: { event?: EventCardData }) {
   const body = (
-    <div className="relative mx-auto w-full max-w-md rotate-[1.5deg] transition-transform duration-300 hover:rotate-0">
-      <div className="overflow-hidden rounded-[28px] border bg-card shadow-[0_40px_80px_-40px_oklch(0.5_0.22_285/0.55)]">
-        <div className="relative aspect-[16/11] bg-primary">
-          {event?.image ? (
-            <img src={event.image} alt="" className="h-full w-full object-cover" />
-          ) : (
-            <div className="grid h-full place-items-center">
-              <img src="/logo.png" alt="" className="h-24 w-24 rounded-2xl" />
-            </div>
-          )}
-          <span className="absolute left-4 top-4 rounded-full bg-background px-3 py-1 text-xs font-semibold text-primary">
-            {event ? (event.featured ? "Featured" : "Up next") : "Buzzket"}
-          </span>
-        </div>
-        <div className="p-6">
-          <p className="font-display text-2xl font-bold leading-tight">
-            {event?.title ?? "Uganda's best nights out, in one place"}
-          </p>
-          {event ? (
-            <div className="mt-3 space-y-1.5 text-sm text-muted-foreground">
-              <div className="flex items-center gap-2"><Calendar className="h-4 w-4" />{formatDate(event.date)}</div>
-              <div className="flex items-center gap-2"><MapPin className="h-4 w-4" />{event.venue}, {event.city}</div>
-            </div>
-          ) : (
-            <p className="mt-3 text-sm text-muted-foreground">New events are added every week.</p>
-          )}
-        </div>
-        <div className="ticket-tear flex items-center justify-between px-6 py-5" style={{ ["--tear-bg" as string]: "var(--color-lilac)" }}>
-          <div>
-            <div className="text-xs text-muted-foreground">{event ? "Tickets from" : "Pay with"}</div>
-            <div className="font-display text-2xl font-extrabold text-primary">
-              {event ? formatUGX(event.priceFrom) : "Mobile Money"}
-            </div>
+    <div className="-rotate-[1.5deg] overflow-hidden rounded-3xl border bg-card shadow-[0_30px_60px_-30px_oklch(0.25_0.1_285/0.6)] transition-transform duration-300 hover:rotate-0">
+      <div className="p-5">
+        <span className="text-xs font-semibold text-primary">{event ? (event.featured ? "Featured" : "Up next") : "Buzzket"}</span>
+        <p className="mt-1 line-clamp-2 font-display text-xl font-bold leading-tight">
+          {event?.title ?? "Uganda's best nights out, in one place"}
+        </p>
+        {event ? (
+          <div className="mt-2 space-y-1 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2"><Calendar className="h-4 w-4 shrink-0" />{formatDate(event.date)}</div>
+            <div className="flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0" /><span className="truncate">{event.venue}, {event.city}</span></div>
           </div>
-          <span className="rounded-full bg-cta px-5 py-2.5 text-sm font-bold text-cta-foreground">
-            {event ? "Get tickets" : "Browse"}
-          </span>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">New events are added every week.</p>
+        )}
+      </div>
+      <div className="ticket-tear flex items-center justify-between px-5 py-4" style={{ ["--tear-bg" as string]: "var(--color-lilac)" }}>
+        <div>
+          <div className="text-xs text-muted-foreground">{event ? "Tickets from" : "Pay with"}</div>
+          <div className="font-display text-xl font-extrabold text-primary">
+            {event ? formatUGX(event.priceFrom) : "Mobile Money"}
+          </div>
         </div>
+        <span className="rounded-full bg-cta px-4 py-2 text-sm font-bold text-cta-foreground">
+          {event ? "Get tickets" : "Browse"}
+        </span>
       </div>
     </div>
   );
 
   return event ? (
-    <Link to="/events/$eventId" params={{ eventId: event.id }} className="block rounded-[28px]" aria-label={`Get tickets for ${event.title}`}>
+    <Link to="/events/$eventId" params={{ eventId: event.id }} className="block rounded-3xl" aria-label={`Get tickets for ${event.title}`}>
       {body}
     </Link>
   ) : (
-    <Link to="/browse" search={{ q: "" }} className="block rounded-[28px]">{body}</Link>
+    <Link to="/browse" search={{ q: "" }} className="block rounded-3xl">{body}</Link>
   );
 }
 
@@ -297,22 +278,12 @@ function Step({ n, icon: Icon, title, children }: { n: number; icon: typeof Tick
   );
 }
 
-function Feature({ icon: Icon, title, children }: { icon: typeof TicketIcon; title: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
-      <Icon className="h-6 w-6 text-cta" aria-hidden />
-      <h3 className="mt-4 font-display text-lg font-semibold">{title}</h3>
-      <p className="mt-2 text-sm leading-6 text-white/70">{children}</p>
-    </div>
-  );
-}
-
 function EmptyEvents({ text }: { text: string }) {
   return (
     <div className="rounded-2xl border border-dashed p-12 text-center">
       <p className="text-muted-foreground">{text}</p>
       <Button asChild variant="outline" className="mt-5 rounded-full">
-        <Link to="/organizer/register">List your event</Link>
+        <Link to="/sell-tickets">List your event</Link>
       </Button>
     </div>
   );
