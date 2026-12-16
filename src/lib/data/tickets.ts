@@ -255,7 +255,7 @@ export const submitManualMomoOrder = createServerFn({ method: "POST" })
       .limit(1)
       .maybeSingle();
     if (existingApproved) {
-      throw new Error("This Transaction ID has already been used for another order. Check your Mobile Money receipt or call support on +256 727 976 626.");
+      throw new Error("This Transaction ID has already been used for another order. Check your Mobile Money receipt or WhatsApp support on +256 727 976 626.");
     }
 
     const merchant = MERCHANTS[data.network];

@@ -294,7 +294,7 @@ function Dashboard() {
                 <Alert variant="destructive">
                   <AlertTitle className="font-semibold">Account Rejected</AlertTitle>
                   <AlertDescription>
-                    Your organizer account has been rejected. You cannot create or publish events. Call or WhatsApp support on +256 727 976 626.
+                    Your organizer account has been rejected. You cannot create or publish events. WhatsApp support on +256 727 976 626.
                   </AlertDescription>
                 </Alert>
               )}

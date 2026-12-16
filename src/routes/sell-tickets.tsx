@@ -4,7 +4,7 @@ import { BarChart3, MessageSquareText, ScanLine, Smartphone } from "lucide-react
 import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import { getStoredUser } from "@/lib/auth/session";
-import { SUPPORT_PHONE_DISPLAY, SUPPORT_TEL_URL } from "@/lib/support";
+import { SUPPORT_PHONE_DISPLAY, SUPPORT_WHATSAPP_URL } from "@/lib/support";
 
 export const Route = createFileRoute("/sell-tickets")({
   head: () => ({ meta: [{ title: "Sell tickets — Buzzket" }] }),
@@ -66,7 +66,7 @@ function SellTickets() {
                 <Button asChild className="rounded-full bg-cta font-semibold text-cta-foreground hover:bg-cta/90"><Link to="/organizer/register">Create organiser account</Link></Button>
               )}
               <Button asChild variant="outline" className="rounded-full border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
-                <a href={SUPPORT_TEL_URL}>Call {SUPPORT_PHONE_DISPLAY}</a>
+                <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noreferrer">WhatsApp {SUPPORT_PHONE_DISPLAY}</a>
               </Button>
             </div>
           </div>

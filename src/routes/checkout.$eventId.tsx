@@ -11,7 +11,7 @@ import { CHECKOUT_STEPS } from "@/lib/payments/checkout-flow";
 import type { MobileMoneyNetwork } from "@/lib/payments/types";
 import { publicPlatformSettingsQueryOptions } from "@/lib/data/platform";
 import { calcOrder } from "@/lib/fees";
-import { SUPPORT_PHONE_DISPLAY, SUPPORT_TEL_URL } from "@/lib/support";
+import { SUPPORT_PHONE_DISPLAY, SUPPORT_WHATSAPP_URL } from "@/lib/support";
 import { Navbar } from "@/components/navbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -390,7 +390,7 @@ function Checkout() {
               </div>
               <p className="flex items-start gap-2 pt-2 text-muted-foreground">
                 <MessageSquareText className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Your ticket link arrives by SMS after we confirm payment. Help: <a href={SUPPORT_TEL_URL} className="font-medium text-foreground underline">{SUPPORT_PHONE_DISPLAY}</a></span>
+                <span>Your ticket link arrives by SMS after we confirm payment. Help on WhatsApp: <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noreferrer" className="font-medium text-foreground underline">{SUPPORT_PHONE_DISPLAY}</a></span>
               </p>
             </div>
           </aside>

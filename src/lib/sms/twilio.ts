@@ -120,5 +120,5 @@ export function buildRejectionSms(
   orderId: string,
 ): string {
   const shortId = orderId.slice(0, 8);
-  return `Buzzket: Your payment for ${eventTitle} could not be verified. Reason: ${reason}. Call or WhatsApp ${SUPPORT_PHONE_DISPLAY} for help. Ref: ${shortId}`;
+  return `Buzzket: Your payment for ${eventTitle} could not be verified. Reason: ${reason}. WhatsApp ${SUPPORT_PHONE_DISPLAY} for help. Ref: ${shortId}`;
 }

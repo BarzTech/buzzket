@@ -1331,7 +1331,7 @@ function AdminPage() {
             <img src="/logo.png" alt="" className="h-9 w-9 rounded-xl" />
             <div>
               <div className="font-bold text-sm leading-none">Buzzket Admin</div>
-              <div className="text-xs text-muted-foreground mt-0.5">Support line {SUPPORT_PHONE_DISPLAY}</div>
+              <div className="text-xs text-muted-foreground mt-0.5">Support WhatsApp {SUPPORT_PHONE_DISPLAY}</div>
             </div>
           </div>
           <a

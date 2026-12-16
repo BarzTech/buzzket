@@ -64,7 +64,7 @@ function StaffPasswordRecovery() {
       setCode("");
       setPhase("password");
     } catch {
-      setError("That code is invalid or expired. If you cannot receive a code, call Buzzket support on +256 727 976 626 for account recovery.");
+      setError("That code is invalid or expired. If you cannot receive a code, WhatsApp Buzzket support on +256 727 976 626 for account recovery.");
     } finally { setBusy(false); }
   };
 
@@ -95,7 +95,7 @@ function StaffPasswordRecovery() {
         <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-xl bg-primary/10"><Smartphone className="h-6 w-6 text-primary" /></div>
         <h1 className="text-center text-xl font-bold">{title}</h1>
         {phase === "email" && <p className="mt-2 text-center text-sm text-muted-foreground">Enter your staff account email. If the account is eligible, we’ll send a code to its verified recovery phone.</p>}
-        {phase === "code" && <p className="mt-2 text-center text-sm text-muted-foreground">If the account is eligible, a verification code was sent to its registered phone. We do not display the phone number. If no code arrives, call Buzzket support on +256 727 976 626 for account recovery.</p>}
+        {phase === "code" && <p className="mt-2 text-center text-sm text-muted-foreground">If the account is eligible, a verification code was sent to its registered phone. We do not display the phone number. If no code arrives, WhatsApp Buzzket support on +256 727 976 626 for account recovery.</p>}
         {phase === "password" && <p className="mt-2 text-center text-sm text-muted-foreground">Choose a new password for this verified staff account.</p>}
         {phase === "success" && <p className="mt-2 text-center text-sm text-muted-foreground">Your password was changed. Sign in with your staff email and new password.</p>}
         {error && <Alert variant="destructive" className="mt-4"><AlertDescription>{error}</AlertDescription></Alert>}

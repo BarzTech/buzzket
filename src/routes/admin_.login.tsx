@@ -61,10 +61,10 @@ function AdminLogin() {
         navigate({ to: redirect.startsWith("/admin") ? "/dashboard" : redirect });
       } else {
         await auth.signOut();
-        setError("This email isn't linked to an organiser or admin account. Buyers don't need an account: just pick an event and pay.");
+        setError("This email isn't linked to an organiser account. Buyers don't need an account: just pick an event and pay.");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Admin sign-in failed. Check your connection and try again.");
+      setError(err instanceof Error ? err.message : "Sign-in failed. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -86,7 +86,7 @@ function AdminLogin() {
         <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-xl bg-primary/10">
           <ShieldCheck className="h-6 w-6 text-primary" />
         </div>
-        <h1 className="text-center font-display text-2xl font-bold">Organiser & admin sign in</h1>
+        <h1 className="text-center font-display text-2xl font-bold">Organiser sign in</h1>
         <p className="mt-1 text-center text-sm text-muted-foreground">
           Use the email and password you registered with. Buying tickets doesn’t need an account.
         </p>

@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, Check, CheckCircle2, Clock, Copy, Download, Loader2, MessageSquareText, Phone, RefreshCw, XCircle } from "lucide-react";
+import { AlertCircle, Check, CheckCircle2, Clock, Copy, Download, Loader2, MessageCircle, MessageSquareText, RefreshCw, XCircle } from "lucide-react";
 
 import { getManualOrderStatus, type IssuedTicket } from "@/lib/data/tickets";
 import { downloadAllTicketsPdf } from "@/lib/ticket-pdf";
 import { formatUGX } from "@/lib/format";
-import { SUPPORT_PHONE_DISPLAY, SUPPORT_TEL_URL } from "@/lib/support";
+import { SUPPORT_PHONE_DISPLAY, SUPPORT_WHATSAPP_URL } from "@/lib/support";
 import { Navbar } from "@/components/navbar";
 import { Button } from "@/components/ui/button";
 import { Ticket } from "@/components/ticket";
@@ -139,7 +139,7 @@ function CheckoutStatus() {
               <p className="mt-1 font-medium">{order.rejection_reason || "The transaction ID didn't match a payment we received."}</p>
               {order.transaction_id && <p className="mt-3 text-sm text-muted-foreground">Transaction ID: <span className="font-mono">{order.transaction_id}</span></p>}
             </div>
-            <p className="mt-5 text-muted-foreground">If money left your account, call or WhatsApp us with your Mobile Money receipt and we’ll sort it out.</p>
+            <p className="mt-5 text-muted-foreground">If money left your account, WhatsApp us a screenshot of your Mobile Money receipt and we’ll sort it out.</p>
             <SupportLine />
             <Button asChild variant="outline" className="mt-6 rounded-full"><Link to="/">Back to Buzzket</Link></Button>
           </StatusCard>
@@ -216,7 +216,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 function SupportLine() {
   return (
     <p className="mt-6 text-sm text-muted-foreground">
-      Need help? <a href={SUPPORT_TEL_URL} className="inline-flex items-center gap-1 font-semibold text-foreground underline"><Phone className="h-3.5 w-3.5" />{SUPPORT_PHONE_DISPLAY}</a>
+      Need help? <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-foreground underline"><MessageCircle className="h-3.5 w-3.5" />WhatsApp {SUPPORT_PHONE_DISPLAY}</a>
     </p>
   );
 }

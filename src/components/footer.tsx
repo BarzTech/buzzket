@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { MessageCircle, Phone } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 
 import { Logo } from "@/components/logo";
-import { SUPPORT_PHONE_DISPLAY, SUPPORT_TEL_URL, SUPPORT_WHATSAPP_URL } from "@/lib/support";
+import { SUPPORT_PHONE_DISPLAY, SUPPORT_WHATSAPP_URL } from "@/lib/support";
 
 export function Footer() {
   return (
@@ -16,11 +16,8 @@ export function Footer() {
             Tickets for concerts, comedy, festivals and sports across Uganda. Pay with Mobile Money, get your ticket by SMS.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <a href={SUPPORT_TEL_URL} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20">
-              <Phone className="h-4 w-4" /> {SUPPORT_PHONE_DISPLAY}
-            </a>
             <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20">
-              <MessageCircle className="h-4 w-4" /> WhatsApp
+              <MessageCircle className="h-4 w-4" /> WhatsApp {SUPPORT_PHONE_DISPLAY}
             </a>
           </div>
         </div>

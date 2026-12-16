@@ -133,7 +133,7 @@ function Login() {
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify & continue"}
               </Button>
             )}
-            <Link to="/admin/login" search={{ redirect: "/admin" }} className="block text-center text-xs text-muted-foreground hover:underline">Organiser or admin? Sign in with email</Link>
+            <Link to="/admin/login" search={{ redirect: "/admin" }} className="block text-center text-xs text-muted-foreground hover:underline">Organiser? Sign in with email</Link>
             <Link to="/organizer/register" className="block text-center text-xs font-medium text-primary hover:underline">Apply as an organiser</Link>
         </div>
       </Card>

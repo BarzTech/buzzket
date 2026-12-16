@@ -7,7 +7,6 @@ import {
   MapPin,
   MessageCircle,
   MessageSquareText,
-  Phone,
   ScanLine,
   Search,
   Smartphone,
@@ -17,7 +16,7 @@ import {
 
 import { CATEGORIES, formatDate, formatUGX } from "@/lib/format";
 import { eventsQueryOptions, type EventCard as EventCardData } from "@/lib/data/events";
-import { SUPPORT_PHONE_DISPLAY, SUPPORT_TEL_URL, SUPPORT_WHATSAPP_URL } from "@/lib/support";
+import { SUPPORT_PHONE_DISPLAY, SUPPORT_WHATSAPP_URL } from "@/lib/support";
 import { EventCard } from "@/components/event-card";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
@@ -212,14 +211,11 @@ function Landing() {
         <div className="flex flex-col items-start justify-between gap-6 rounded-3xl border bg-lilac p-8 md:flex-row md:items-center md:p-10">
           <div>
             <h2 id="support-heading" className="font-display text-2xl font-bold sm:text-3xl">Questions about a ticket or payment?</h2>
-            <p className="mt-2 text-muted-foreground">Our team answers calls and WhatsApp messages every day.</p>
+            <p className="mt-2 text-muted-foreground">Message our team on WhatsApp. We reply every day.</p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Button asChild size="lg" className="rounded-full px-6">
-              <a href={SUPPORT_TEL_URL}><Phone className="mr-2 h-4 w-4" />Call {SUPPORT_PHONE_DISPLAY}</a>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="rounded-full bg-background px-6">
-              <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noreferrer"><MessageCircle className="mr-2 h-4 w-4" />WhatsApp us</a>
+              <a href={SUPPORT_WHATSAPP_URL} target="_blank" rel="noreferrer"><MessageCircle className="mr-2 h-4 w-4" />WhatsApp {SUPPORT_PHONE_DISPLAY}</a>
             </Button>
           </div>
         </div>
