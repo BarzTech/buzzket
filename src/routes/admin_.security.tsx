@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { normalizeWhatsAppNumber } from "@/lib/payments/phone";
+import { normalizePhoneNumber } from "@/lib/payments/phone";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { auditStaffRecoveryPhoneChange, authorizeStaffRecoveryPhoneChange } from "@/lib/data/staff-recovery";
 
@@ -46,7 +46,7 @@ function StaffSecurity() {
     setBusy(true);
     setError(null);
     try {
-      const cleanPhone = normalizeWhatsAppNumber(phone);
+      const cleanPhone = normalizePhoneNumber(phone);
       const supabase = getSupabaseBrowserClient();
       if (!supabase) throw new Error("Account security is temporarily unavailable.");
       const { error: updateError } = await supabase.auth.updateUser({ phone: cleanPhone });

@@ -26,18 +26,30 @@ Run the migrations in order against your project (SQL editor or `supabase db pus
 5. `migrations/0005_launch_hardening.sql` — role checks, event-scoped promo codes, atomic check-in RPC
 6. `seed.sql` — optional initial launch catalog data
 
-## 3. Auth
+Then run every later migration in order, up to and including:
 
-Enable **Phone** (SMS) and **Email** providers in Supabase Auth. Phone OTP is the
-default sign-in method in the UI; email/password is the secondary option.
+- `0020_security_fixes.sql`: locks down reservation, dashboard and storage access
+- `0021_guest_checkout_sms_delivery.sql`: guest checkout RPC and the gate-scanner fix
 
-Set `user_metadata.role` to one of:
+## 3. Auth and roles
 
-- `buyer`
-- `organizer`
-- `admin`
+Buyers don't need an account. They pay with MTN/Airtel Mobile Money, an admin
+approves the payment, and the ticket download link is sent by SMS (Twilio).
 
-Admins sign in at `/admin/login`. Organisers register at `/organizer/register`.
+Roles live in `public.user_roles` (never in user metadata):
+
+- `admin`: create with `scripts/provision-superadmin.mjs`
+- `organizer`: added automatically when an admin approves an organiser profile
+
+Organisers and admins sign in with email and password at `/admin/login`.
+Buyers can optionally sign in with their phone at `/login` to see tickets bought
+with that number.
+
+## 4. SMS
+
+Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and either `TWILIO_PHONE_NUMBER`
+or `TWILIO_MESSAGING_SERVICE_SID`, plus `APP_BASE_URL` (used in the link). The
+SMS wording is editable in Admin, Settings, Ticket SMS.
 
 ## How the concurrency fix works
 

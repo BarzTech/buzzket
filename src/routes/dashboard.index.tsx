@@ -71,10 +71,8 @@ export const Route = createFileRoute("/dashboard/")({
   loader: ({ context }) => {
     const user = typeof window !== "undefined" ? getStoredUser() : null;
     const organizerId = user?.role === "admin" ? undefined : user?.id;
-    return Promise.all([
-      context.queryClient.fetchQuery(eventsQueryOptions(organizerId)),
-      context.queryClient.fetchQuery(dashboardStatsQueryOptions(organizerId)),
-    ]);
+    // Stats need the session token, so they load in the component instead.
+    return context.queryClient.fetchQuery(eventsQueryOptions(organizerId));
   },
   component: Dashboard,
 });
@@ -101,7 +99,7 @@ function Dashboard() {
   }, []);
 
   const { data: events = [] } = useQuery(eventsQueryOptions(organizerId));
-  const { data: stats } = useQuery(dashboardStatsQueryOptions(organizerId));
+  const { data: stats } = useQuery(dashboardStatsQueryOptions(accessToken, organizerId));
   const profileQuery = useQuery({
     ...organizerProfileQueryOptions(accessToken || "pending"),
     enabled: Boolean(accessToken),
@@ -175,7 +173,7 @@ function Dashboard() {
   const payouts = payoutsQuery.data ?? [];
   const statsCards = useMemo(
     () => [
-      { label: "Total sales", value: formatUGX(finance?.gross ?? stats?.totalSales ?? 0), sub: "Paid orders", accent: true },
+      { label: "Total sales", value: formatUGX(finance?.gross ?? stats?.totalSales ?? 0), sub: "Approved orders", accent: true },
       { label: "Tickets sold", value: String(stats?.ticketsSold ?? 0), sub: "All events" },
       { label: "Active events", value: String(stats?.totalEvents ?? events.length), sub: "Published catalog" },
       { label: "Followers", value: String(profileQuery.data?.followerCount ?? 0), sub: "Organizer profile" },
@@ -233,12 +231,12 @@ function Dashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-lilac/50">
       <Navbar />
-      <div className="mx-auto flex max-w-7xl gap-6 px-4 py-8">
+      <div className="mx-auto flex max-w-7xl gap-6 px-4 py-8 sm:px-6">
         <aside className="hidden w-56 shrink-0 md:block">
-          <Card className="p-4">
-            <div className="mb-2 flex items-center gap-2 font-bold text-primary">
+          <Card className="rounded-2xl p-4">
+            <div className="mb-2 flex items-center gap-2 font-display font-bold text-primary">
               <LayoutDashboard className="h-5 w-5" /> Organizer
             </div>
             <Separator className="my-2" />
@@ -249,7 +247,7 @@ function Dashboard() {
                   type="button"
                   onClick={() => setTab(item.id)}
                   className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                    tab === item.id ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                    tab === item.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-lilac hover:text-foreground"
                   }`}
                 >
                   {item.icon} {item.label}
@@ -277,14 +275,14 @@ function Dashboard() {
 
           {!accessToken && (
             <Alert className="mb-6">
-              <AlertTitle>Session still loading</AlertTitle>
-              <AlertDescription>Organizer-only data will appear once your Supabase session is available.</AlertDescription>
+              <AlertTitle>Loading your account</AlertTitle>
+              <AlertDescription>Your sales and attendees appear once you&apos;re signed in. If this doesn&apos;t clear, sign in again.</AlertDescription>
             </Alert>
           )}
 
           {tab === "overview" && (
             <div className="space-y-6">
-              {profileQuery.data?.approvalStatus === "pending" && (
+              {user?.role !== "admin" && profileQuery.data?.approvalStatus === "pending" && (
                 <Alert variant="default" className="border-yellow-500/50 bg-yellow-500/10 text-yellow-600 dark:text-yellow-400">
                   <AlertTitle className="font-semibold">Account Pending Approval</AlertTitle>
                   <AlertDescription>
@@ -292,11 +290,11 @@ function Dashboard() {
                   </AlertDescription>
                 </Alert>
               )}
-              {profileQuery.data?.approvalStatus === "rejected" && (
+              {user?.role !== "admin" && profileQuery.data?.approvalStatus === "rejected" && (
                 <Alert variant="destructive">
                   <AlertTitle className="font-semibold">Account Rejected</AlertTitle>
                   <AlertDescription>
-                    Your organizer account has been rejected. You cannot create or publish events. Please contact support.
+                    Your organizer account has been rejected. You cannot create or publish events. Call or WhatsApp support on +256 727 976 626.
                   </AlertDescription>
                 </Alert>
               )}
@@ -304,13 +302,13 @@ function Dashboard() {
                 title="Dashboard Overview" 
                 actionLabel="Create Event" 
                 actionTo="/dashboard/form" 
-                disabled={profileQuery.data?.approvalStatus !== "approved"} 
+                disabled={user?.role !== "admin" && profileQuery.data?.approvalStatus !== "approved"} 
               />
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {statsCards.map((card) => (
-                  <Card key={card.label} className={`p-5 ${card.accent ? "bg-primary text-primary-foreground" : ""}`}>
+                  <Card key={card.label} className={`rounded-2xl p-5 ${card.accent ? "bg-ink text-white" : ""}`}>
                     <div className="text-sm opacity-80">{card.label}</div>
-                    <div className="mt-1 text-2xl font-bold">{card.value}</div>
+                    <div className="mt-1 font-display text-3xl font-bold">{card.value}</div>
                     <div className="mt-1 text-xs opacity-70">{card.sub}</div>
                   </Card>
                 ))}
@@ -349,7 +347,7 @@ function Dashboard() {
                 title="My Events" 
                 actionLabel="Create Event" 
                 actionTo="/dashboard/form" 
-                disabled={profileQuery.data?.approvalStatus !== "approved"} 
+                disabled={user?.role !== "admin" && profileQuery.data?.approvalStatus !== "approved"} 
               />
               <Card className="divide-y">
                 {events.map((event) => (
@@ -515,8 +513,8 @@ function Dashboard() {
 function Header({ title, actionLabel, actionTo, disabled }: { title: string; actionLabel: string; actionTo: "/dashboard/form"; disabled?: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-bold">{title}</h1>
-      <Button asChild={!disabled} disabled={disabled} className="bg-cta text-cta-foreground hover:bg-cta/90">
+      <h1 className="font-display text-3xl font-bold">{title}</h1>
+      <Button asChild={!disabled} disabled={disabled} className="rounded-full bg-cta px-5 font-semibold text-cta-foreground hover:bg-cta/90">
         {disabled ? (
           <span>{actionLabel}</span>
         ) : (

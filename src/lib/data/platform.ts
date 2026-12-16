@@ -7,8 +7,6 @@ export type PlatformSettings = {
   maintenanceMode: boolean;
   refundPolicy: string;
   slaHours: number;
-  emailTemplateSubject: string;
-  emailTemplateBody: string;
   smsTemplate: string;
 };
 
@@ -16,8 +14,6 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   maintenanceMode: false,
   refundPolicy: "",
   slaHours: 48,
-  emailTemplateSubject: "Your Buzzket Ticket for {{eventName}}",
-  emailTemplateBody: "Hi {{userName}}, here is your ticket for {{eventName}}.",
   smsTemplate: "Your Buzzket ticket for {{eventName}} is confirmed. Tier: {{ticketTier}}",
 };
 
@@ -25,8 +21,6 @@ type PlatformSettingsRow = {
   maintenance_mode: boolean;
   refund_policy: string;
   sla_hours: number;
-  email_template_subject: string;
-  email_template_body: string;
   sms_template: string;
 };
 
@@ -35,8 +29,6 @@ export function mapPlatformSettingsRow(row: PlatformSettingsRow): PlatformSettin
     maintenanceMode: row.maintenance_mode,
     refundPolicy: row.refund_policy,
     slaHours: row.sla_hours,
-    emailTemplateSubject: row.email_template_subject,
-    emailTemplateBody: row.email_template_body,
     smsTemplate: row.sms_template,
   };
 }

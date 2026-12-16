@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 
@@ -14,18 +15,15 @@ export function PageShell({
   return (
     <div className="min-h-screen">
       <Navbar />
-      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="mb-10 rounded-3xl border border-border bg-background/80 p-8 shadow-sm">
-          <p className="text-sm uppercase tracking-[0.25em] text-primary">Buzzket</p>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+      <header className="border-b bg-lilac">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
+          <h1 className="max-w-3xl font-display text-4xl font-bold leading-tight text-foreground sm:text-5xl">
             {title}
           </h1>
-          <p className="mt-4 max-w-3xl text-base leading-7 text-muted-foreground">
-            {subtitle}
-          </p>
+          <p className="mt-4 max-w-2xl text-lg leading-8 text-muted-foreground">{subtitle}</p>
         </div>
-        {children}
-      </main>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">{children}</main>
       <Footer />
     </div>
   );

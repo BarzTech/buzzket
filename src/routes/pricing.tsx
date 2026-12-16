@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Calculator, CheckCircle2, CreditCard, ReceiptText, ShieldCheck } from "lucide-react";
+import { Calculator, CheckCircle2, ReceiptText, ShieldCheck, Smartphone } from "lucide-react";
 
 import { PageShell } from "@/components/page-shell";
 import { Card } from "@/components/ui/card";
@@ -88,7 +88,7 @@ function Pricing() {
             <h2 className="mt-1 text-2xl font-bold text-foreground">What buyers pay</h2>
           </div>
           <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-            The service and processing fee is shown separately during checkout, so buyers can see the ticket face value, the fee, and the final total before paying through Pesapal.
+            The service and processing fee is shown separately during checkout, so buyers can see the ticket face value, the fee, and the final total before paying with MTN or Airtel Mobile Money.
           </p>
         </div>
 
@@ -116,9 +116,9 @@ function Pricing() {
             body: "Event owners can price tickets around the amount they need to receive, while Buzzket displays the buyer fee clearly before payment.",
           },
           {
-            icon: CreditCard,
-            title: "Pesapal payment processing",
-            body: "Buyers are redirected to Pesapal for supported payment methods such as mobile money and cards. Payment confirmation issues the QR tickets.",
+            icon: Smartphone,
+            title: "Mobile Money payments",
+            body: "Buyers pay with MTN or Airtel Mobile Money. Each payment is checked before tickets are issued, and buyers get their ticket link by SMS.",
           },
           {
             icon: ShieldCheck,

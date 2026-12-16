@@ -6,7 +6,7 @@ import { Logo } from "@/components/logo";
 import { useAuth } from "@/lib/auth/context";
 import { bootstrapOrganizerProfile } from "@/lib/data/organizers";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { normalizeWhatsAppNumber } from "@/lib/payments/phone";
+import { normalizePhoneNumber } from "@/lib/payments/phone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -67,7 +67,7 @@ function OrganizerRegister() {
     setSuccess(null);
     try {
       let phone: string;
-      try { phone = normalizeWhatsAppNumber(recoveryPhone); }
+      try { phone = normalizePhoneNumber(recoveryPhone); }
       catch { throw new Error("Enter a valid international phone number, for example +2567XXXXXXXX."); }
 
       const supabase = getSupabaseBrowserClient();
@@ -98,7 +98,7 @@ function OrganizerRegister() {
     try {
       const supabase = getSupabaseBrowserClient();
       if (!supabase) throw new Error("Supabase is not configured.");
-      const phone = normalizeWhatsAppNumber(recoveryPhone);
+      const phone = normalizePhoneNumber(recoveryPhone);
       const { error: verifyError } = await supabase.auth.verifyOtp({ phone, token: otp.trim(), type: "phone_change" });
       if (verifyError) throw new Error(verifyError.message);
       const { data } = await supabase.auth.getSession();
@@ -118,7 +118,7 @@ function OrganizerRegister() {
     try {
       const supabase = getSupabaseBrowserClient();
       if (!supabase) throw new Error("Supabase is not configured.");
-      const { error: resendError } = await supabase.auth.updateUser({ phone: normalizeWhatsAppNumber(recoveryPhone) });
+      const { error: resendError } = await supabase.auth.updateUser({ phone: normalizePhoneNumber(recoveryPhone) });
       if (resendError) throw new Error(resendError.message);
       setSuccess("A new verification code has been requested. Supabase applies its configured resend limits.");
     } catch (err) {

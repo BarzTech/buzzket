@@ -402,7 +402,7 @@ export async function downloadAllTicketsPdf(tickets: IssuedTicket[]) {
 }
 
 /**
- * Generates raw PDF bytes for tickets in an order (used for email attachments).
+ * Generates raw PDF bytes for tickets in an order (stored for the SMS download link).
  */
 export async function generateTicketPdfBytes(tickets: IssuedTicket[], publicOrigin?: string): Promise<Uint8Array> {
   if (!tickets || tickets.length === 0) {

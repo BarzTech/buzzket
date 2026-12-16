@@ -26,16 +26,28 @@ const withDerived = (
   };
 };
 
-export const fetchDashboardStats = createServerFn({ method: "GET" })
-  .validator(z.string().optional())
-  .handler(async ({ data: organizerId }): Promise<DashboardStats> => {
+export const fetchDashboardStats = createServerFn({ method: "POST" })
+  .validator(z.object({ accessToken: z.string().min(1), organizerId: z.string().uuid().optional() }))
+  .handler(async ({ data: request }): Promise<DashboardStats> => {
     const supabase = getSupabaseAdmin();
     if (!supabase) {
       throw new Error("Dashboard stats require Supabase server credentials.");
     }
 
+    // Authorise here: the RPC runs as service_role, so it trusts this value.
+    const { data: authData, error: authError } = await supabase.auth.getUser(request.accessToken);
+    if (authError || !authData.user) throw new Error("Session is invalid.");
+    const { data: roles, error: rolesError } = await supabase
+      .from("user_roles").select("role").eq("user_id", authData.user.id);
+    if (rolesError) throw new Error("Could not verify dashboard permissions.");
+    const isAdmin = (roles ?? []).some((r) => r.role === "admin");
+    const isOrganizer = (roles ?? []).some((r) => r.role === "organizer");
+    if (!isAdmin && !isOrganizer) throw new Error("Not authorised to view dashboard stats.");
+    // Admins may pick any organiser (or none = platform-wide); organisers only see themselves.
+    const organizerId = isAdmin ? (request.organizerId ?? null) : authData.user.id;
+
     const { data, error } = await supabase.rpc("dashboard_stats", {
-      p_organizer_id: organizerId || null,
+      p_organizer_id: organizerId,
     });
     if (error) throw new Error(error.message);
     const stats = data?.[0];
@@ -49,8 +61,9 @@ export const fetchDashboardStats = createServerFn({ method: "GET" })
     });
   });
 
-export const dashboardStatsQueryOptions = (organizerId?: string) =>
+export const dashboardStatsQueryOptions = (accessToken: string, organizerId?: string) =>
   queryOptions({
-    queryKey: ["dashboard-stats", { organizerId }],
-    queryFn: () => fetchDashboardStats({ data: organizerId }),
+    queryKey: ["dashboard-stats", { organizerId, hasToken: Boolean(accessToken) }],
+    queryFn: () => fetchDashboardStats({ data: { accessToken, organizerId } }),
+    enabled: Boolean(accessToken),
   });

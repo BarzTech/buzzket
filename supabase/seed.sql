@@ -1,4 +1,3 @@
-npx supabase link --project-ref <your-project-ref>
 -- Seed data: 8 launch events + 3 tiers each. Mirrors src/lib/seed.ts.
 -- Idempotent-ish: clears catalog tables first. Safe to re-run in dev.
 truncate table public.reservations, public.order_items, public.tickets, public.orders, public.ticket_tiers, public.events restart identity cascade;

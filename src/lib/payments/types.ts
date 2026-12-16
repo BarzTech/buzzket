@@ -1,4 +1,4 @@
-export type PaymentProviderType = "manual_momo" | "pesapal";
+export type PaymentProviderType = "manual_momo";
 
 export type MobileMoneyNetwork = "mtn" | "airtel";
 
@@ -12,28 +12,6 @@ export type ManualPaymentStatus =
   | "cancelled"
   | "expired";
 
-export interface MobileMoneyConfig {
-  network: MobileMoneyNetwork;
-  name: string;
-  merchantCode: string;
-  merchantName: string;
-  ussdCode: string;
-  badgeColor: string;
-  instructions: string[];
-}
-
-export interface PaymentSubmission {
-  reservationId: string;
-  amount: number;
-  network: MobileMoneyNetwork;
-  transactionId: string;
-  contactName: string;
-  contactEmail: string;
-  contactPhone: string;
-  unitPrice: number;
-  qty: number;
-}
-
 export interface ManualVerificationItem {
   id: string;
   eventId: string;
@@ -41,9 +19,7 @@ export interface ManualVerificationItem {
   eventDate: string;
   eventVenue: string;
   buyerName: string;
-  buyerEmail: string;
   buyerPhone: string;
-  whatsappNumber: string;
   ticketTier: string;
   qty: number;
   ticketNumbers: string[];
@@ -60,18 +36,11 @@ export interface ManualVerificationItem {
   createdAt: string;
   verifiedAt: string | null;
   verifiedBy: string | null;
-  emailSentAt: string | null;
-  emailError: string | null;
   smsSentAt: string | null;
   smsError: string | null;
   smsDeliveryStatus: "pending" | "accepted" | "queued" | "sent" | "delivered" | "failed";
   ticketGenerationStatus: string;
   ticketGenerationError: string | null;
-  whatsappDeliveryStatus: "pending" | "sent" | "delivered" | "failed";
-  whatsappMessageSid: string | null;
-  whatsappSentAt: string | null;
-  whatsappDeliveryError: string | null;
-  whatsappRetryCount: number;
   isDuplicateTx?: boolean;
   duplicateOrderIds?: string[];
 }

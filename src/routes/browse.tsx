@@ -83,7 +83,7 @@ function Browse() {
       </div>
 
       {isLoading ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: 8 }).map((_, index) => (
             <div key={index} className="space-y-3">
               <Skeleton className="h-40 w-full rounded-xl" />
@@ -97,7 +97,7 @@ function Browse() {
           No events matched your search. Try another keyword or category.
         </div>
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filtered.map((event) => (
             <EventCard key={event.id} event={event} />
           ))}

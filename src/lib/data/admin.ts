@@ -6,14 +6,8 @@ import {
 } from "./platform";
 import { getSupabaseAdmin } from "../supabase/server";
 import type { ManualPaymentStatus, ManualVerificationItem } from "../payments/types";
-import {
-  getIssuedTicketsForOrder,
-  sendTicketEmail,
-  sendTicketSms,
-  sendRejectionEmail,
-} from "./tickets";
 import { sendTwilioSms, buildRejectionSms } from "../sms/twilio";
-import { recordWhatsAppDeliveryFailure, sendTicketWhatsApp } from "../whatsapp.server";
+import { sendTicketLinkSms } from "../ticket-delivery.server";
 import { formatTicketNumber } from "../format";
 
 export type { PlatformSettings, ManualVerificationItem };
@@ -57,7 +51,7 @@ export type PlatformOrder = {
   eventTitle: string;
   organizerName: string;
   buyerName: string;
-  buyerEmail: string;
+  buyerPhone: string;
   ticketTier: string;
   qty: number;
   unitPrice: number;
@@ -65,7 +59,7 @@ export type PlatformOrder = {
   platformFee: number;
   organizerNet: number;
   paymentMethod: string;
-  status: "confirmed" | "refunded" | "cancelled";
+  status: "confirmed" | "pending" | "rejected" | "cancelled";
   purchasedAt: string;
 };
 
@@ -81,6 +75,22 @@ export type AdminStats = {
 };
 
 const adminRequestSchema = z.object({ accessToken: z.string().min(1) });
+
+/** Manual MoMo approvals use payment_approved; legacy orders use paid. */
+const PAID_STATUSES = new Set(["paid", "payment_approved"]);
+const isPaidStatus = (status: string) => PAID_STATUSES.has(status);
+
+async function getUserContacts(
+  supabase: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  userIds: string[],
+): Promise<Map<string, { email: string; phone: string }>> {
+  const contacts = new Map<string, { email: string; phone: string }>();
+  await Promise.all(userIds.map(async (id) => {
+    const { data } = await supabase.auth.admin.getUserById(id);
+    if (data?.user) contacts.set(id, { email: data.user.email ?? "", phone: data.user.phone ?? "" });
+  }));
+  return contacts;
+}
 
 export const verifyAdminLogin = createServerFn({ method: "POST" })
   .validator(adminRequestSchema)
@@ -156,12 +166,13 @@ export const getAdminPayouts = createServerFn({ method: "POST" })
       }
     }
 
+    const contacts = await getUserContacts(supabase, organizerIds);
     return (payouts ?? []).map((row) => {
       return {
         id: row.id,
         organizerId: row.organizer_id,
         organizerName: profiles[row.organizer_id] || "Organizer",
-        organizerEmail: "organizer@buzzket.com", // Keeping this hardcoded as per original
+        organizerEmail: contacts.get(row.organizer_id)?.email || contacts.get(row.organizer_id)?.phone || "-",
         eventTitle: "Wallet Payout",
         grossAmount: row.amount,
         platformFee: 0,
@@ -269,7 +280,7 @@ export const getAdminOrganizers = createServerFn({ method: "POST" })
 
   const { data: profiles, error: profilesError } = await supabase
     .from("organizer_profiles")
-    .select("user_id, approval_status, display_name, created_at");
+    .select("user_id, approval_status, display_name, created_at, phone, recovery_phone");
   if (profilesError) throw new Error(profilesError.message);
 
   for (const profile of profiles ?? []) {
@@ -277,8 +288,8 @@ export const getAdminOrganizers = createServerFn({ method: "POST" })
     orgMap.set(profile.user_id, {
       id: profile.user_id,
       name: profile.display_name || "Organizer",
-      email: "organizer@buzzket.com",
-      phone: "-",
+      email: "",
+      phone: profile.recovery_phone || profile.phone || "-",
       totalGross: 0,
       totalFees: 0,
       totalNet: 0,
@@ -298,7 +309,7 @@ export const getAdminOrganizers = createServerFn({ method: "POST" })
       orgMap.set(organizerId, {
         id: organizerId,
         name: event.organizer_name || "Organizer",
-        email: "organizer@buzzket.com", 
+        email: "",
         phone: "-",
         totalGross: 0,
         totalFees: 0,
@@ -321,7 +332,7 @@ export const getAdminOrganizers = createServerFn({ method: "POST" })
 
   // Calculate gross, fees, net from orders.
   for (const order of orders ?? []) {
-    if (order.status !== "paid") continue;
+    if (!isPaidStatus(order.status)) continue;
     const event = events?.find((e) => e.id === order.event_id);
     if (!event || !event.organizer_id) continue;
 
@@ -357,6 +368,22 @@ export const getAdminOrganizers = createServerFn({ method: "POST" })
     }
   }
 
+    const contacts = await getUserContacts(supabase, Array.from(orgMap.keys()));
+    for (const org of orgMap.values()) {
+      const contact = contacts.get(org.id);
+      org.email = contact?.email || "-";
+      if (org.phone === "-" && contact?.phone) org.phone = contact.phone;
+    }
+
+    // Pending payout = net earned minus payouts already requested (not rejected).
+    const { data: payoutRows } = await supabase.from("payout_requests").select("organizer_id, amount, status");
+    for (const org of orgMap.values()) {
+      const requested = (payoutRows ?? [])
+        .filter((p) => p.organizer_id === org.id && p.status !== "rejected")
+        .reduce((sum, p) => sum + p.amount, 0);
+      org.pendingPayout = Math.max(0, org.totalNet - requested);
+    }
+
     return Array.from(orgMap.values());
   });
 
@@ -371,7 +398,7 @@ export const getAdminOrders = createServerFn({ method: "POST" })
       id,
       status,
       contact_name,
-      contact_email,
+      contact_phone,
       payment_method,
       total,
       fees,
@@ -412,7 +439,7 @@ export const getAdminOrders = createServerFn({ method: "POST" })
       eventTitle: event?.title ?? "Unknown Event",
       organizerName: event?.organizer_name ?? "Unknown Organizer",
       buyerName: row.contact_name,
-      buyerEmail: row.contact_email,
+      buyerPhone: row.contact_phone,
       ticketTier: tierName,
       qty,
       unitPrice,
@@ -420,7 +447,13 @@ export const getAdminOrders = createServerFn({ method: "POST" })
       platformFee: row.fees,
       organizerNet: row.subtotal - (row.fee_responsibility === "organizer" ? row.fees : 0),
       paymentMethod: row.payment_method,
-      status: (row.status === "paid" ? "confirmed" : "cancelled") as "confirmed" | "refunded" | "cancelled",
+      status: isPaidStatus(row.status)
+        ? "confirmed"
+        : row.status === "payment_rejected"
+          ? "rejected"
+          : ["payment_submitted", "pending", "pending_payment"].includes(row.status)
+            ? "pending"
+            : "cancelled",
       purchasedAt: row.created_at,
     };
     });
@@ -474,10 +507,8 @@ export const updatePlatformSettings = createServerFn({ method: "POST" })
     settings: z.object({
       maintenanceMode: z.boolean(),
       refundPolicy: z.string(),
-      slaHours: z.number(),
-      emailTemplateSubject: z.string(),
-      emailTemplateBody: z.string(),
-      smsTemplate: z.string()
+      slaHours: z.number().int().min(1).max(720),
+      smsTemplate: z.string().max(300)
     })
   }))
   .handler(async ({ data: request }) => {
@@ -490,8 +521,6 @@ export const updatePlatformSettings = createServerFn({ method: "POST" })
           maintenance_mode: request.settings.maintenanceMode,
           refund_policy: request.settings.refundPolicy,
           sla_hours: request.settings.slaHours,
-          email_template_subject: request.settings.emailTemplateSubject,
-          email_template_body: request.settings.emailTemplateBody,
           sms_template: request.settings.smsTemplate,
         },
         { onConflict: "id" },
@@ -521,9 +550,7 @@ export const getAdminPaymentVerifications = createServerFn({ method: "POST" })
         event_id,
         status,
         contact_name,
-        contact_email,
         contact_phone,
-        whatsapp_number,
         payment_method,
         payment_provider,
         transaction_id,
@@ -535,18 +562,11 @@ export const getAdminPaymentVerifications = createServerFn({ method: "POST" })
         created_at,
         verified_at,
         verified_by,
-        email_sent_at,
-        email_error,
         sms_sent_at,
         sms_error,
         sms_delivery_status,
         ticket_generation_status,
         ticket_generation_error,
-        whatsapp_delivery_status,
-        whatsapp_message_sid,
-        whatsapp_sent_at,
-        whatsapp_delivery_error,
-        whatsapp_retry_count,
         event:events (
           id,
           title,
@@ -643,9 +663,7 @@ export const getAdminPaymentVerifications = createServerFn({ method: "POST" })
           ord.id.toLowerCase().includes(searchLower) ||
           (ord.transaction_id && ord.transaction_id.toLowerCase().includes(searchLower)) ||
           (ord.contact_name && ord.contact_name.toLowerCase().includes(searchLower)) ||
-          (ord.contact_email && ord.contact_email.toLowerCase().includes(searchLower)) ||
           (ord.contact_phone && ord.contact_phone.toLowerCase().includes(searchLower)) ||
-          (ord.whatsapp_number && ord.whatsapp_number.toLowerCase().includes(searchLower)) ||
           (event?.title && event.title.toLowerCase().includes(searchLower));
 
         if (!matches) continue;
@@ -658,9 +676,7 @@ export const getAdminPaymentVerifications = createServerFn({ method: "POST" })
         eventDate: event?.date ?? "",
         eventVenue: event?.venue ?? "",
         buyerName: ord.contact_name,
-        buyerEmail: ord.contact_email,
         buyerPhone: ord.contact_phone,
-        whatsappNumber: ord.whatsapp_number || ord.contact_phone || "",
         ticketTier: tier?.name ?? "General",
         qty: totalQty,
         ticketNumbers: ticketNumbersByOrder.get(ord.id) ?? [],
@@ -677,18 +693,11 @@ export const getAdminPaymentVerifications = createServerFn({ method: "POST" })
         createdAt: ord.created_at,
         verifiedAt: ord.verified_at || null,
         verifiedBy: ord.verified_by || null,
-        emailSentAt: ord.email_sent_at || null,
-        emailError: ord.email_error || null,
         smsSentAt: ord.sms_sent_at || null,
         smsError: ord.sms_error || null,
         smsDeliveryStatus: ord.sms_delivery_status || "pending",
         ticketGenerationStatus: ord.ticket_generation_status || "pending",
         ticketGenerationError: ord.ticket_generation_error || null,
-        whatsappDeliveryStatus: ord.whatsapp_delivery_status || "pending",
-        whatsappMessageSid: ord.whatsapp_message_sid || null,
-        whatsappSentAt: ord.whatsapp_sent_at || null,
-        whatsappDeliveryError: ord.whatsapp_delivery_error || null,
-        whatsappRetryCount: ord.whatsapp_retry_count || 0,
         isDuplicateTx: isDuplicate,
         duplicateOrderIds: duplicateList.filter((id) => id !== ord.id),
       });
@@ -720,82 +729,22 @@ export const approveAdminPayment = createServerFn({ method: "POST" })
     const row = rows?.[0];
     if (!row) throw new Error("Could not approve order.");
 
-    // Fetch newly minted tickets
-    const tickets = await getIssuedTicketsForOrder(request.orderId);
-    let emailStatus: { sent: boolean; message: string } = { sent: false, message: "" };
-    let smsStatus: { sent: boolean; message: string; deliveryStatus: string } = { sent: false, message: "", deliveryStatus: "pending" };
-
-    let whatsappStatus: { sent: boolean; message: string; messageSid?: string } = { sent: false, message: "" };
-    if (tickets.length > 0 && !row.already_approved) {
-      // Send Email with PDF attachment
-      try {
-        emailStatus = await sendTicketEmail(tickets);
-        await supabase
-          .from("orders")
-          .update({
-            email_sent_at: emailStatus.sent ? new Date().toISOString() : null,
-            email_error: emailStatus.sent ? null : emailStatus.message,
-          })
-          .eq("id", request.orderId);
-      } catch (e) {
-        console.error("Error sending approval email:", e);
-      }
-
-      // Send Twilio SMS
-      try {
-        smsStatus = await sendTicketSms(tickets);
-        await supabase
-          .from("orders")
-          .update({
-            sms_sent_at: smsStatus.sent ? new Date().toISOString() : null,
-            sms_error: smsStatus.sent ? null : smsStatus.message,
-            sms_delivery_status: smsStatus.deliveryStatus as "accepted" | "queued" | "sent" | "delivered" | "failed",
-          })
-          .eq("id", request.orderId);
-      } catch (e) {
-        console.error("Error sending approval SMS:", e);
-      }
-
-    }
-
-    // Payment approval can be retried after ticket minting if WhatsApp was
-    // previously unavailable. Retry only when no successful send is recorded.
-    if (tickets.length > 0) {
-      const { data: deliveryState, error: deliveryStateError } = await supabase
-        .from("orders")
-        .select("whatsapp_delivery_status, whatsapp_message_sid")
-        .eq("id", request.orderId)
-        .maybeSingle();
-
-      if (deliveryStateError) {
-        const message = "Could not check the existing WhatsApp delivery status.";
-        whatsappStatus = { sent: false, message };
-        await recordWhatsAppDeliveryFailure(request.orderId, message);
-      } else if (["sent", "delivered"].includes(deliveryState?.whatsapp_delivery_status || "")) {
-        whatsappStatus = {
-          sent: true,
-          message: "Ticket was already sent on WhatsApp.",
-          messageSid: deliveryState?.whatsapp_message_sid || undefined,
-        };
-      } else {
-        try {
-          whatsappStatus = await sendTicketWhatsApp(request.orderId);
-        } catch (e) {
-          const message = e instanceof Error ? e.message : "WhatsApp delivery failed.";
-          whatsappStatus = { sent: false, message };
-          await recordWhatsAppDeliveryFailure(request.orderId, message);
-        }
-      }
+    // Send the download link by SMS. On a repeat approval, only send if no
+    // SMS has been accepted yet (so double clicks don't spam the buyer).
+    let smsStatus: { sent: boolean; message: string; deliveryStatus: string };
+    const { data: prior } = await supabase.from("orders").select("sms_sent_at").eq("id", request.orderId).maybeSingle();
+    if (row.already_approved && prior?.sms_sent_at) {
+      smsStatus = { sent: true, message: "Ticket link was already sent by SMS.", deliveryStatus: "accepted" };
+    } else {
+      smsStatus = await sendTicketLinkSms(request.orderId, user.id);
     }
 
     return {
       success: true,
       orderId: request.orderId,
       alreadyApproved: row.already_approved,
-      ticketsCount: tickets.length,
-      emailStatus,
+      ticketsCount: row.qr_tokens?.length ?? 0,
       smsStatus,
-      whatsappStatus,
     };
   });
 
@@ -829,7 +778,6 @@ export const rejectAdminPayment = createServerFn({ method: "POST" })
         .select(`
           id,
           contact_name,
-          contact_email,
           contact_phone,
           event:events ( title )
         `)
@@ -851,20 +799,6 @@ export const rejectAdminPayment = createServerFn({ method: "POST" })
           }
         }
 
-        // Send rejection email via Resend
-        if (ord.contact_email) {
-          try {
-            await sendRejectionEmail({
-              to: ord.contact_email,
-              recipientName: ord.contact_name,
-              eventTitle,
-              orderId: request.orderId,
-              reason: request.reason,
-            });
-          } catch (e) {
-            console.error("Rejection Email failed:", e);
-          }
-        }
       }
     }
 
@@ -878,58 +812,7 @@ export const resendAdminTicketNotifications = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data: request }) => {
-    const { supabase, user } = await requireAdminUser(request.accessToken);
-
-    const tickets = await getIssuedTicketsForOrder(request.orderId);
-    if (!tickets || tickets.length === 0) {
-      throw new Error("No issued tickets found for this order. It may not be approved yet.");
-    }
-
-    const { data: priorSms, error: priorSmsError } = await supabase
-      .from("orders")
-      .select("sms_sent_at,sms_delivery_status")
-      .eq("id", request.orderId)
-      .maybeSingle();
-    if (priorSmsError) throw new Error("Could not check the current SMS delivery state.");
-    let sms: { sent: boolean; message: string; deliveryStatus: string } = { sent: true, message: "SMS was already accepted by the provider.", deliveryStatus: priorSms?.sms_delivery_status || "accepted" };
-    if (!priorSms?.sms_sent_at) {
-      sms = await sendTicketSms(tickets);
-      const { error: smsUpdateError } = await supabase.from("orders").update({
-        sms_sent_at: sms.sent ? new Date().toISOString() : null,
-        sms_error: sms.sent ? null : sms.message,
-        sms_delivery_status: sms.deliveryStatus as "accepted" | "queued" | "sent" | "delivered" | "failed",
-      }).eq("id", request.orderId);
-      if (smsUpdateError) throw new Error("SMS was attempted but its delivery state could not be saved.");
-    }
-
-    let whatsapp: { sent: boolean; message: string; messageSid?: string };
-    try {
-      whatsapp = await sendTicketWhatsApp(request.orderId);
-    } catch (error) {
-      whatsapp = { sent: false, message: error instanceof Error ? error.message : "WhatsApp ticket delivery failed." };
-      await recordWhatsAppDeliveryFailure(request.orderId, whatsapp.message);
-    }
-
-    const { error: deliveryUpdateError } = await supabase
-      .from("orders")
-      .update({
-        whatsapp_delivery_status: whatsapp.sent ? "sent" : "failed",
-        whatsapp_delivery_error: whatsapp.sent ? null : whatsapp.message,
-      })
-      .eq("id", request.orderId);
-    if (deliveryUpdateError) throw new Error(deliveryUpdateError.message);
-
-    // Record audit log
-    await supabase.from("payment_audit_logs").insert({
-      order_id: request.orderId,
-      admin_id: user.id,
-      action: "resend_ticket",
-      metadata: {
-        whatsappResult: whatsapp,
-        smsResult: sms,
-      },
-    });
-
-    return { success: true, whatsapp, sms };
+    const { user } = await requireAdminUser(request.accessToken);
+    const sms = await sendTicketLinkSms(request.orderId, user.id);
+    return { success: sms.sent, sms };
   });
-

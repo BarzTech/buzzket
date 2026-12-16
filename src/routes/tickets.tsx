@@ -45,9 +45,9 @@ function MyTickets() {
       <main className="mx-auto max-w-4xl px-4 py-8">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">My Tickets</h1>
+            <h1 className="font-display text-4xl font-bold">My tickets</h1>
             <p className="text-muted-foreground mt-1">
-              View, print, or download your purchased tickets. Show the QR codes at the gate.
+              Tickets bought with this phone number. Show the QR code at the gate.
             </p>
           </div>
           {isFetching && !isLoading && (
@@ -76,7 +76,7 @@ function MyTickets() {
             </div>
             <h3 className="mt-4 text-lg font-semibold">No tickets found</h3>
             <p className="mt-2 text-sm text-muted-foreground max-w-sm">
-              You haven&apos;t purchased any tickets yet. Explore Ugandan events and book your spot!
+              We didn&apos;t find approved tickets for this phone number. If you just paid, your ticket link will arrive by SMS once we confirm the payment.
             </p>
             <Button asChild className="mt-6 bg-cta text-cta-foreground hover:bg-cta/90 font-semibold px-6">
               <Link to="/">Discover Events</Link>

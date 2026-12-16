@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
-import { normalizeWhatsAppNumber } from "@/lib/payments/phone";
+import { normalizePhoneNumber } from "@/lib/payments/phone";
 
 import { getSupabaseAdmin } from "../supabase/server";
 
@@ -115,7 +115,7 @@ export const bootstrapOrganizerProfile = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabase, user } = await requireUser(data.accessToken);
     let recoveryPhone: string;
-    try { recoveryPhone = normalizeWhatsAppNumber(data.recoveryPhone); }
+    try { recoveryPhone = normalizePhoneNumber(data.recoveryPhone); }
     catch { throw new Error("Enter a valid recovery phone number in international format."); }
     if (user.phone !== recoveryPhone || !user.phone_confirmed_at) {
       throw new Error("Verify this recovery phone by SMS before completing organiser registration.");
@@ -200,7 +200,7 @@ export const getOrganizerFinance = createServerFn({ method: "POST" })
     const { data: orders, error: ordersError } = await supabase
       .from("orders")
       .select("total, fees, subtotal, fee_responsibility")
-      .eq("status", "paid")
+      .in("status", ["paid", "payment_approved"])
       .in("event_id", eventIds);
     if (ordersError) throw new Error(ordersError.message);
 
@@ -278,7 +278,7 @@ export const getOrganizerSales = createServerFn({ method: "POST" })
         events!inner ( title, organizer_id ),
         order_items ( quantity, ticket_tiers ( name ) )
       `)
-      .eq("status", "paid")
+      .in("status", ["paid", "payment_approved"])
       .eq("events.organizer_id", user.id)
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);

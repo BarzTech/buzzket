@@ -17,10 +17,13 @@ export const getMyTickets = createServerFn({ method: "POST" })
       throw new Error("Sign in with your verified customer phone number to access tickets.");
     }
 
+    // Guest checkouts are linked by the phone number used at checkout, so a
+    // buyer who signs in with that (SMS-verified) number sees those tickets too.
+    const verifiedPhone = userData.user.phone.startsWith("+") ? userData.user.phone : `+${userData.user.phone}`;
     const { data: orders, error: ordersError } = await supabase
       .from("orders")
       .select("id")
-      .eq("user_id", userData.user.id)
+      .or(`user_id.eq.${userData.user.id},contact_phone.eq.${verifiedPhone}`)
       .in("status", ["paid", "payment_approved"]);
     if (ordersError) throw new Error(ordersError.message);
     const orderIds = (orders ?? []).map((order) => order.id);

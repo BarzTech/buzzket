@@ -80,6 +80,10 @@ export async function upsertEventServer(eventData: {
 
   // Figure out which tiers to create, update, or delete.
   const incomingTierIds = tiers.map((t) => t.id).filter(Boolean);
+  // A tier id from another event would let upsert move/reprice someone else's tier.
+  if (incomingTierIds.some((tierId) => !existingTierIds.includes(tierId as string))) {
+    throw new Error("One of the ticket tiers does not belong to this event.");
+  }
   const tiersToUpsert: Array<{
     event_id: string;
     name: string;

@@ -1,6 +1,8 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/plus-jakarta-sans";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -30,7 +32,10 @@
   --color-ring: var(--ring);
   --color-cta: var(--cta);
   --color-cta-foreground: var(--cta-foreground);
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: var(--ink);
+  --color-lilac: var(--lilac);
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -64,6 +69,10 @@
   /* High-contrast CTA — amber */
   --cta: oklch(0.78 0.18 70);
   --cta-foreground: oklch(0.18 0.03 285);
+
+  /* Deep brand ink (purple-black) and a soft lilac wash for quiet surfaces. */
+  --ink: oklch(0.2 0.06 285);
+  --lilac: oklch(0.965 0.02 285);
 }
 
 .dark {
@@ -88,13 +97,51 @@
   --ring: oklch(0.65 0.22 285);
   --cta: oklch(0.78 0.18 70);
   --cta-foreground: oklch(0.18 0.03 285);
+  --ink: oklch(0.12 0.04 285);
+  --lilac: oklch(0.24 0.05 285);
 }
 
 @layer base {
   * { border-color: var(--color-border); }
+  html { -webkit-text-size-adjust: 100%; }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    font-optical-sizing: auto;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+/* Ticket-stub perforation: a dashed tear line with half-circle notches on each
+   side. Used on event cards, the hero ticket and order summaries. */
+@layer components {
+  .ticket-tear {
+    position: relative;
+    border-top: 2px dashed color-mix(in oklch, var(--color-border) 80%, var(--color-primary) 20%);
+  }
+  .ticket-tear::before,
+  .ticket-tear::after {
+    content: "";
+    position: absolute;
+    top: -11px;
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    background: var(--tear-bg, var(--color-background));
+  }
+  .ticket-tear::before { left: -11px; }
+  .ticket-tear::after { right: -11px; }
 }

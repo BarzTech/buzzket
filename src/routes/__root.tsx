@@ -18,7 +18,7 @@ function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
+        <h1 className="font-display text-7xl font-extrabold text-primary">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           The page you&apos;re looking for doesn&apos;t exist or has been moved.
@@ -79,7 +79,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Buzzket" },
-      { name: "description", content: "Uganda&apos;s home for events, festivals and unforgettable nights." },
+      { name: "description", content: "Buy tickets for concerts, comedy, festivals and sports across Uganda. Pay with MTN or Airtel Mobile Money and get your ticket by SMS." },
       { name: "author", content: "Buzzket" },
       { property: "og:title", content: "Buzzket" },
       { property: "og:description", content: "Find and buy tickets for the best events in Kampala and across Uganda." },

@@ -29,7 +29,6 @@ try {
   console.error("Failed to load .env file:", e);
 }
 
-import { verifyPesapalPaymentBackground } from "./lib/data/tickets";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 
@@ -70,40 +69,6 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
-      const url = new URL(request.url);
-      if (url.pathname === "/pesapal/ipn") {
-        const orderTrackingId = url.searchParams.get("OrderTrackingId") || "";
-        const merchantReference = url.searchParams.get("OrderMerchantReference") || "";
-        const notificationType = url.searchParams.get("OrderNotificationType") || "";
-
-        console.log("Pesapal IPN notification received:", { orderTrackingId, merchantReference, notificationType });
-
-        if (orderTrackingId && merchantReference) {
-          // Trigger the background payment verification and confirmation
-          void verifyPesapalPaymentBackground(orderTrackingId, merchantReference)
-            .then((res) => {
-              console.log("Background Pesapal IPN confirmation success:", res);
-            })
-            .catch((err) => {
-              console.error("Background Pesapal IPN confirmation error:", err);
-            });
-        }
-
-        // Acknowledge the notification back to Pesapal as required by the v3 API
-        return new Response(
-          JSON.stringify({
-            orderNotificationType: notificationType,
-            orderTrackingId: orderTrackingId,
-            orderMerchantReference: merchantReference,
-            status: "200",
-          }),
-          {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          }
-        );
-      }
-
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

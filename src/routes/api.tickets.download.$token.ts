@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { downloadTicketPdfByToken } from "@/lib/whatsapp.server";
+import { downloadTicketPdfByToken } from "@/lib/ticket-delivery.server";
 
 export const Route = createFileRoute("/api/tickets/download/$token")({
   server: {

@@ -10,7 +10,8 @@ import {
 import type { Session } from "@supabase/supabase-js";
 
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "../supabase/client";
-import { normalizeWhatsAppNumber } from "../payments/phone";
+import { normalizePhoneNumber } from "../payments/phone";
+import { getMyRole } from "../data/my-role";
 import { setSessionFlag, type SessionUser } from "./session";
 
 type AuthResult = { error: string | null };
@@ -46,6 +47,18 @@ function userFromSession(session: Session | null): SessionUser | null {
   };
 }
 
+/** Adds the trusted role (from user_roles) to the session user. */
+async function resolveUser(session: Session | null): Promise<SessionUser | null> {
+  const base = userFromSession(session);
+  if (!base || !session?.access_token) return base;
+  try {
+    const { role } = await getMyRole({ data: { accessToken: session.access_token } });
+    return { ...base, role };
+  } catch {
+    return base;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const supabaseEnabled = isSupabaseConfigured();
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -60,19 +73,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    supabase.auth.getSession().then(({ data }) => {
-      const next = userFromSession(data.session);
+    let active = true;
+    const apply = (next: SessionUser | null) => {
+      if (!active) return;
       setUser(next);
       setSessionFlag(next);
-      setLoading(false);
+    };
+
+    supabase.auth.getSession().then(async ({ data }) => {
+      apply(await resolveUser(data.session));
+      if (active) setLoading(false);
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      const next = userFromSession(session);
-      setUser(next);
-      setSessionFlag(next);
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!session) { apply(null); return; }
+      if (event === "TOKEN_REFRESHED") return; // role doesn't change on refresh
+      // Run outside the auth callback (Supabase warns against awaiting in it).
+      setTimeout(() => { void resolveUser(session).then(apply); }, 0);
     });
-    return () => sub.subscription.unsubscribe();
+    return () => { active = false; sub.subscription.unsubscribe(); };
   }, []);
 
 
@@ -80,7 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (phone) => {
       const supabase = getSupabaseBrowserClient();
       if (!supabase) return { error: "Supabase is not configured. Add the launch environment variables first." };
-      const cleanPhone = normalizeWhatsAppNumber(phone);
+      const cleanPhone = normalizePhoneNumber(phone);
       const { error } = await supabase.auth.signInWithOtp({ phone: cleanPhone });
       return { error: error?.message ?? null };
     },
@@ -91,9 +110,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (phone, token) => {
       const supabase = getSupabaseBrowserClient();
       if (!supabase) return { error: "Supabase is not configured. Add the launch environment variables first." };
-      const cleanPhone = normalizeWhatsAppNumber(phone);
+      const cleanPhone = normalizePhoneNumber(phone);
       const { data, error } = await supabase.auth.verifyOtp({ phone: cleanPhone, token, type: "sms" });
-      const next = userFromSession(data.session);
+      const next = await resolveUser(data.session);
       setUser(next);
       setSessionFlag(next);
       return { error: error?.message ?? null };
@@ -106,7 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const supabase = getSupabaseBrowserClient();
       if (!supabase) return { error: "Supabase is not configured. Add the launch environment variables first." };
       const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      const next = userFromSession(data.session);
+      const next = await resolveUser(data.session);
       setUser(next);
       setSessionFlag(next);
       return { error: error?.message ?? null };
@@ -123,7 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password,
         options: { data: metadata },
       });
-      const next = userFromSession(data.session);
+      const next = await resolveUser(data.session);
       setUser(next);
       setSessionFlag(next);
       return { error: error?.message ?? null };

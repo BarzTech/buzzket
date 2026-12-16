@@ -1,3 +1,5 @@
+import { SUPPORT_PHONE_DISPLAY } from "../support";
+
 /**
  * Twilio SMS Integration for Buzzket
  * Supports Ugandan phone number normalization and direct REST API delivery.
@@ -90,24 +92,26 @@ export async function sendTwilioSms({
   }
 }
 
-export function buildApprovalSms(
-  eventTitle: string,
-  qty: number,
-  tierName: string,
-  orderId: string,
-): string {
-  const shortId = orderId.slice(0, 8);
-  const configuredOrigin = process.env.APP_BASE_URL;
-  let signIn = "Sign in to your Buzzket account to access your tickets.";
-  if (configuredOrigin) {
-    try {
-      const origin = new URL(configuredOrigin);
-      if (origin.protocol === "https:") signIn = `Sign in at ${origin.origin}/login to access your tickets.`;
-    } catch {
-      // Never place an unvalidated environment value in an outbound message.
-    }
-  }
-  return `Buzzket: Payment approved for ${eventTitle}. ${qty} ${tierName} ticket(s) confirmed. ${signIn} Ref: ${shortId}`;
+function fillTemplate(template: string, vars: Record<string, string>): string {
+  return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? "");
+}
+
+/** SMS sent when a payment is approved: admin-editable intro + secure download link. */
+export function buildTicketLinkSms(input: {
+  template?: string;
+  eventTitle: string;
+  holderName: string;
+  tierName: string;
+  quantity: number;
+  orderId: string;
+  url: string;
+}): string {
+  const intro = fillTemplate(
+    input.template?.trim() || "Your Buzzket ticket for {{eventName}} is confirmed. Tier: {{ticketTier}}",
+    { eventName: input.eventTitle, userName: input.holderName, ticketTier: input.tierName },
+  ).trim();
+  const count = `${input.quantity} ticket${input.quantity === 1 ? "" : "s"}`;
+  return `Buzzket: ${intro} Download your ${count}: ${input.url} Ref: ${input.orderId.slice(0, 8)}`;
 }
 
 export function buildRejectionSms(
@@ -116,5 +120,5 @@ export function buildRejectionSms(
   orderId: string,
 ): string {
   const shortId = orderId.slice(0, 8);
-  return `Buzzket: Your payment for ${eventTitle} could not be verified. Reason: ${reason}. Please contact support for assistance. Ref: ${shortId}`;
+  return `Buzzket: Your payment for ${eventTitle} could not be verified. Reason: ${reason}. Call or WhatsApp ${SUPPORT_PHONE_DISPLAY} for help. Ref: ${shortId}`;
 }

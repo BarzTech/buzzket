@@ -23,7 +23,6 @@ import {
   ToggleRight,
   ChevronDown,
   ChevronUp,
-  RefreshCcw,
   CalendarCheck,
   Wallet,
   PiggyBank,
@@ -57,11 +56,8 @@ import {
   type PlatformSettings,
   type ManualVerificationItem,
 } from "@/lib/data/admin";
-import {
-  getCommissionSettings,
-  saveCommissionSettings,
-  type CommissionSettings,
-} from "@/lib/admin/commission-store";
+import { COMMISSION_FLAT_UGX, COMMISSION_PERCENT } from "@/lib/fees";
+import { SUPPORT_PHONE_DISPLAY } from "@/lib/support";
 import {
   createPromoCode,
   deletePromoCode,
@@ -87,22 +83,22 @@ const STATUS_META: Record<
 > = {
   pending: {
     label: "Pending",
-    color: "text-yellow-400 bg-yellow-400/10 border-yellow-400/30",
+    color: "text-amber-600 bg-amber-500/10 border-amber-500/30",
     icon: <Clock className="h-3.5 w-3.5" />,
   },
   approved: {
     label: "Approved",
-    color: "text-sky-400 bg-sky-400/10 border-sky-400/30",
+    color: "text-sky-600 bg-sky-400/10 border-sky-400/30",
     icon: <CheckCircle2 className="h-3.5 w-3.5" />,
   },
   rejected: {
     label: "Rejected",
-    color: "text-red-400 bg-red-400/10 border-red-400/30",
+    color: "text-red-600 bg-red-400/10 border-red-400/30",
     icon: <XCircle className="h-3.5 w-3.5" />,
   },
   paid: {
     label: "Paid",
-    color: "text-emerald-400 bg-emerald-400/10 border-emerald-400/30",
+    color: "text-emerald-600 bg-emerald-400/10 border-emerald-400/30",
     icon: <BadgeCheck className="h-3.5 w-3.5" />,
   },
 };
@@ -136,11 +132,11 @@ function StatCard({
     <div
       className={`relative overflow-hidden rounded-2xl border p-6 transition-all hover:shadow-lg hover:-translate-y-0.5 ${
         accent
-          ? "border-violet-500/40 bg-gradient-to-br from-violet-500/20 to-fuchsia-500/10"
-          : "border-white/10 bg-white/5 hover:bg-white/8"
+          ? "border-primary/30 bg-primary/5"
+          : "border-border bg-lilac/50 hover:bg-lilac"
       }`}
     >
-      <div className="mb-3 inline-flex rounded-xl bg-white/10 p-2.5">{icon}</div>
+      <div className="mb-3 inline-flex rounded-xl bg-lilac p-2.5">{icon}</div>
       <div className="text-2xl font-bold tracking-tight">{value}</div>
       <div className="mt-0.5 text-xs font-medium text-muted-foreground uppercase tracking-wider">{label}</div>
       {sub && <div className="mt-1.5 text-xs text-muted-foreground">{sub}</div>}
@@ -169,10 +165,14 @@ function OverviewSection({
   stats,
   payouts,
   pendingOrganizersCount,
+  pendingPaymentsCount,
+  onOpenPayments,
 }: {
   stats: AdminStats;
   payouts: Payout[];
   pendingOrganizersCount: number;
+  pendingPaymentsCount: number;
+  onOpenPayments: () => void;
 }) {
   const pending = payouts.filter((p) => p.status === "pending");
 
@@ -189,50 +189,60 @@ function OverviewSection({
           label="Gross Revenue"
           value={formatUGX(stats.totalGrossRevenue)}
           sub="All confirmed orders"
-          icon={<TrendingUp className="h-5 w-5 text-violet-400" />}
+          icon={<TrendingUp className="h-5 w-5 text-primary" />}
         />
         <StatCard
           label="Platform Earnings"
           value={formatUGX(stats.totalPlatformEarnings)}
           sub="Fees collected"
-          icon={<PiggyBank className="h-5 w-5 text-emerald-400" />}
+          icon={<PiggyBank className="h-5 w-5 text-emerald-600" />}
         />
         <StatCard
           label="Organizer Payouts"
           value={formatUGX(stats.totalOrganizerPayouts)}
           sub="Net owed to organisers"
-          icon={<Wallet className="h-5 w-5 text-sky-400" />}
+          icon={<Wallet className="h-5 w-5 text-sky-600" />}
         />
         <StatCard
           label="Pending Payouts"
           value={formatUGX(stats.pendingPayoutsAmount)}
           sub={`${pending.length} request${pending.length !== 1 ? "s" : ""} awaiting review`}
-          icon={<Clock className="h-5 w-5 text-yellow-400" />}
+          icon={<Clock className="h-5 w-5 text-amber-600" />}
         />
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
+        <div className="rounded-2xl border border-border bg-lilac/50 p-4 text-center">
           <div className="text-3xl font-bold">{stats.totalTicketsSold}</div>
           <div className="mt-1 text-xs text-muted-foreground">Tickets Sold</div>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
+        <div className="rounded-2xl border border-border bg-lilac/50 p-4 text-center">
           <div className="text-3xl font-bold">{stats.totalOrders}</div>
           <div className="mt-1 text-xs text-muted-foreground">Total Orders</div>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
+        <div className="rounded-2xl border border-border bg-lilac/50 p-4 text-center">
           <div className="text-3xl font-bold">{stats.totalOrganizers}</div>
           <div className="mt-1 text-xs text-muted-foreground">Organisers</div>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
+        <div className="rounded-2xl border border-border bg-lilac/50 p-4 text-center">
           <div className="text-3xl font-bold">{stats.totalEvents}</div>
           <div className="mt-1 text-xs text-muted-foreground">Events Listed</div>
         </div>
       </div>
 
+      {pendingPaymentsCount > 0 && (
+        <button type="button" onClick={onOpenPayments} className="w-full rounded-2xl border border-primary/30 bg-primary/5 p-5 text-left hover:bg-primary/10">
+          <div className="flex items-center gap-2 font-semibold text-primary">
+            <Smartphone className="h-4 w-4" />
+            {pendingPaymentsCount} payment{pendingPaymentsCount !== 1 ? "s" : ""} waiting for you to verify
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">Buyers get their ticket SMS as soon as you approve.</p>
+        </button>
+      )}
+
       {pendingOrganizersCount > 0 && (
-        <div className="rounded-2xl border border-yellow-400/30 bg-yellow-400/5 p-5">
-          <div className="flex items-center gap-2 text-yellow-400 font-semibold mb-1">
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5">
+          <div className="flex items-center gap-2 text-amber-600 font-semibold mb-1">
             <AlertTriangle className="h-4 w-4" />
             {pendingOrganizersCount} Organiser{pendingOrganizersCount !== 1 ? "s" : ""} Awaiting Approval
           </div>
@@ -243,8 +253,8 @@ function OverviewSection({
       )}
 
       {pending.length > 0 && (
-        <div className="rounded-2xl border border-yellow-400/30 bg-yellow-400/5 p-5">
-          <div className="flex items-center gap-2 text-yellow-400 font-semibold mb-3">
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5">
+          <div className="flex items-center gap-2 text-amber-600 font-semibold mb-3">
             <AlertTriangle className="h-4 w-4" />
             {pending.length} Payout{pending.length !== 1 ? "s" : ""} Awaiting Approval
           </div>
@@ -252,14 +262,14 @@ function OverviewSection({
             {pending.map((p) => (
               <div
                 key={p.id}
-                className="flex items-center justify-between rounded-xl bg-white/5 px-4 py-2.5"
+                className="flex items-center justify-between rounded-xl bg-lilac/50 px-4 py-2.5"
               >
                 <div>
                   <div className="text-sm font-medium">{p.organizerName}</div>
                   <div className="text-xs text-muted-foreground">{p.eventTitle}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-bold text-yellow-300">{formatUGX(p.netAmount)}</div>
+                  <div className="text-sm font-bold text-amber-700">{formatUGX(p.netAmount)}</div>
                   <div className="text-xs text-muted-foreground">{p.paymentMethod}</div>
                 </div>
               </div>
@@ -300,7 +310,7 @@ function PayoutsSection({
               className={`rounded-full px-3 py-1 text-xs font-medium border transition-all ${
                 filter === s
                   ? "bg-primary text-primary-foreground border-primary"
-                  : "border-white/10 text-muted-foreground hover:border-white/30"
+                  : "border-border text-muted-foreground hover:border-white/30"
               }`}
             >
               {s === "all" ? "All" : STATUS_META[s].label}
@@ -311,7 +321,7 @@ function PayoutsSection({
 
       <div className="space-y-3">
         {filtered.length === 0 && (
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-8 text-center text-muted-foreground text-sm">
+          <div className="rounded-2xl border border-border bg-lilac/50 p-8 text-center text-muted-foreground text-sm">
             No payouts match this filter.
           </div>
         )}
@@ -320,7 +330,7 @@ function PayoutsSection({
           return (
             <div
               key={p.id}
-              className="rounded-2xl border border-white/10 bg-white/5 overflow-hidden transition-all hover:bg-white/8"
+              className="rounded-2xl border border-border bg-lilac/50 overflow-hidden transition-all hover:bg-lilac"
             >
               <button
                 className="w-full flex items-center justify-between px-5 py-4 text-left"
@@ -347,7 +357,7 @@ function PayoutsSection({
               </button>
 
               {expanded && (
-                <div className="border-t border-white/10 px-5 py-4 space-y-4 bg-white/3">
+                <div className="border-t border-border px-5 py-4 space-y-4 bg-card">
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {[
                       ["Gross Amount", formatUGX(p.grossAmount)],
@@ -417,10 +427,10 @@ function OrganizersSection({ organizers, onUpdateStatus }: { organizers: Organiz
         <h2 className="text-xl font-bold mb-0.5">Organisers</h2>
         <p className="text-sm text-muted-foreground">Lifetime earnings and pending payouts per organiser.</p>
       </div>
-      <div className="overflow-x-auto rounded-2xl border border-white/10">
+      <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-white/10 bg-white/5 text-xs text-muted-foreground uppercase tracking-wide">
+            <tr className="border-b border-border bg-lilac/50 text-xs text-muted-foreground uppercase tracking-wide">
               <th className="px-4 py-3 text-left">Organiser</th>
               <th className="px-4 py-3 text-right">Events</th>
               <th className="px-4 py-3 text-right">Tickets</th>
@@ -436,8 +446,8 @@ function OrganizersSection({ organizers, onUpdateStatus }: { organizers: Organiz
             {organizers.map((o, i) => (
               <tr
                 key={o.id}
-                className={`border-b border-white/5 transition-colors hover:bg-white/5 ${
-                  i % 2 === 0 ? "bg-transparent" : "bg-white/2"
+                className={`border-b border-border/60 transition-colors hover:bg-lilac ${
+                  i % 2 === 0 ? "bg-transparent" : "bg-lilac/30"
                 }`}
               >
                 <td className="px-4 py-3">
@@ -447,13 +457,13 @@ function OrganizersSection({ organizers, onUpdateStatus }: { organizers: Organiz
                 <td className="px-4 py-3 text-right tabular-nums">{o.totalEvents}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{o.totalTicketsSold}</td>
                 <td className="px-4 py-3 text-right tabular-nums font-medium">{formatUGX(o.totalGross)}</td>
-                <td className="px-4 py-3 text-right tabular-nums text-red-400">{formatUGX(o.totalFees)}</td>
-                <td className="px-4 py-3 text-right tabular-nums text-emerald-400 font-semibold">
+                <td className="px-4 py-3 text-right tabular-nums text-red-600">{formatUGX(o.totalFees)}</td>
+                <td className="px-4 py-3 text-right tabular-nums text-emerald-600 font-semibold">
                   {formatUGX(o.totalNet)}
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums">
                   {o.pendingPayout > 0 ? (
-                    <span className="text-yellow-400 font-semibold">{formatUGX(o.pendingPayout)}</span>
+                    <span className="text-amber-600 font-semibold">{formatUGX(o.pendingPayout)}</span>
                   ) : (
                     <span className="text-muted-foreground">—</span>
                   )}
@@ -462,10 +472,10 @@ function OrganizersSection({ organizers, onUpdateStatus }: { organizers: Organiz
                   <span
                     className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                       o.approvalStatus === "approved"
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600"
                         : o.approvalStatus === "rejected"
-                        ? "border-red-500/30 bg-red-500/10 text-red-400"
-                        : "border-yellow-500/30 bg-yellow-500/10 text-yellow-400"
+                        ? "border-red-500/30 bg-red-500/10 text-red-600"
+                        : "border-yellow-500/30 bg-yellow-500/10 text-amber-600"
                     }`}
                   >
                     {o.approvalStatus}
@@ -476,13 +486,13 @@ function OrganizersSection({ organizers, onUpdateStatus }: { organizers: Organiz
                     <div className="flex justify-end gap-2">
                       <button
                         onClick={() => onUpdateStatus(o.id, "approved")}
-                        className="rounded-lg bg-emerald-500/20 px-2 py-1 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/30"
+                        className="rounded-lg bg-emerald-500/20 px-2 py-1 text-xs font-semibold text-emerald-600 hover:bg-emerald-500/30"
                       >
                         Approve
                       </button>
                       <button
                         onClick={() => onUpdateStatus(o.id, "rejected")}
-                        className="rounded-lg bg-red-500/20 px-2 py-1 text-xs font-semibold text-red-400 hover:bg-red-500/30"
+                        className="rounded-lg bg-red-500/20 px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-500/30"
                       >
                         Reject
                       </button>
@@ -491,7 +501,7 @@ function OrganizersSection({ organizers, onUpdateStatus }: { organizers: Organiz
                   {o.approvalStatus === "rejected" && (
                     <button
                       onClick={() => onUpdateStatus(o.id, "approved")}
-                      className="rounded-lg bg-emerald-500/20 px-2 py-1 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/30"
+                      className="rounded-lg bg-emerald-500/20 px-2 py-1 text-xs font-semibold text-emerald-600 hover:bg-emerald-500/30"
                     >
                       Approve
                     </button>
@@ -499,7 +509,7 @@ function OrganizersSection({ organizers, onUpdateStatus }: { organizers: Organiz
                   {o.approvalStatus === "approved" && (
                     <button
                       onClick={() => onUpdateStatus(o.id, "rejected")}
-                      className="rounded-lg bg-red-500/20 px-2 py-1 text-xs font-semibold text-red-400 hover:bg-red-500/30"
+                      className="rounded-lg bg-red-500/20 px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-500/30"
                     >
                       Revoke
                     </button>
@@ -518,9 +528,10 @@ function OrganizersSection({ organizers, onUpdateStatus }: { organizers: Organiz
 
 function OrdersSection({ orders }: { orders: PlatformOrder[] }) {
   const ORDER_STATUS_COLOR: Record<string, string> = {
-    confirmed: "text-emerald-400 bg-emerald-400/10 border-emerald-400/30",
-    refunded: "text-yellow-400 bg-yellow-400/10 border-yellow-400/30",
-    cancelled: "text-red-400 bg-red-400/10 border-red-400/30",
+    confirmed: "text-emerald-700 bg-emerald-500/10 border-emerald-500/30",
+    pending: "text-amber-700 bg-amber-500/10 border-amber-500/30",
+    rejected: "text-red-700 bg-red-500/10 border-red-500/30",
+    cancelled: "text-muted-foreground bg-muted border-border",
   };
 
   return (
@@ -529,10 +540,10 @@ function OrdersSection({ orders }: { orders: PlatformOrder[] }) {
         <h2 className="text-xl font-bold mb-0.5">Platform Orders</h2>
         <p className="text-sm text-muted-foreground">All ticket purchases across the platform.</p>
       </div>
-      <div className="overflow-x-auto rounded-2xl border border-white/10">
+      <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-white/10 bg-white/5 text-xs text-muted-foreground uppercase tracking-wide">
+            <tr className="border-b border-border bg-lilac/50 text-xs text-muted-foreground uppercase tracking-wide">
               <th className="px-4 py-3 text-left">Order</th>
               <th className="px-4 py-3 text-left">Event / Organiser</th>
               <th className="px-4 py-3 text-right">Tier</th>
@@ -547,13 +558,13 @@ function OrdersSection({ orders }: { orders: PlatformOrder[] }) {
             {orders.map((o, i) => (
               <tr
                 key={o.id}
-                className={`border-b border-white/5 transition-colors hover:bg-white/5 ${
-                  i % 2 === 0 ? "bg-transparent" : "bg-white/2"
+                className={`border-b border-border/60 transition-colors hover:bg-lilac ${
+                  i % 2 === 0 ? "bg-transparent" : "bg-lilac/30"
                 }`}
               >
                 <td className="px-4 py-3">
-                  <div className="font-medium text-xs font-mono text-muted-foreground">{o.id}</div>
-                  <div className="text-xs text-muted-foreground">{o.buyerName}</div>
+                  <div className="font-medium text-xs font-mono text-muted-foreground">{o.id.slice(0, 8).toUpperCase()}</div>
+                  <div className="text-xs text-muted-foreground">{o.buyerName} {o.buyerPhone ? `(${o.buyerPhone})` : ""}</div>
                   <div className="text-xs text-muted-foreground/60">{new Date(o.purchasedAt).toLocaleDateString()}</div>
                 </td>
                 <td className="px-4 py-3">
@@ -563,8 +574,8 @@ function OrdersSection({ orders }: { orders: PlatformOrder[] }) {
                 <td className="px-4 py-3 text-right">{o.ticketTier}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{o.qty}</td>
                 <td className="px-4 py-3 text-right tabular-nums font-medium">{formatUGX(o.totalGross)}</td>
-                <td className="px-4 py-3 text-right tabular-nums text-violet-400">{formatUGX(o.platformFee)}</td>
-                <td className="px-4 py-3 text-right tabular-nums text-emerald-400 font-semibold">
+                <td className="px-4 py-3 text-right tabular-nums text-primary">{formatUGX(o.platformFee)}</td>
+                <td className="px-4 py-3 text-right tabular-nums text-emerald-600 font-semibold">
                   {formatUGX(o.organizerNet)}
                 </td>
                 <td className="px-4 py-3 text-center">
@@ -680,7 +691,7 @@ function PromoCodesSection() {
                 id="promo-event-select"
                 value={form.eventId}
                 onChange={(e) => setForm((f) => ({ ...f, eventId: e.target.value }))}
-                className="w-full rounded-xl border border-white/10 bg-background px-3 py-2 text-sm focus:outline-none focus:border-violet-500"
+                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:border-primary"
               >
                 <option value="">Select event</option>
                 {events.map((event) => (
@@ -695,7 +706,7 @@ function PromoCodesSection() {
                 value={form.code}
                 onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
                 placeholder="e.g. SUMMER20"
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:outline-none focus:border-violet-500 uppercase font-mono tracking-wider"
+                className="w-full rounded-xl border border-border bg-lilac/50 px-3 py-2 text-sm focus:outline-none focus:border-primary uppercase font-mono tracking-wider"
               />
             </div>
             <div>
@@ -704,7 +715,7 @@ function PromoCodesSection() {
                 id="promo-type-select"
                 value={form.type}
                 onChange={(e) => setForm((f) => ({ ...f, type: e.target.value as "percent" | "flat" }))}
-                className="w-full rounded-xl border border-white/10 bg-background px-3 py-2 text-sm focus:outline-none focus:border-violet-500"
+                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:border-primary"
               >
                 <option value="percent">Percentage (%)</option>
                 <option value="flat">Flat Amount (UGX)</option>
@@ -721,7 +732,7 @@ function PromoCodesSection() {
                 onChange={(e) => setForm((f) => ({ ...f, value: e.target.value }))}
                 placeholder={form.type === "percent" ? "10" : "5000"}
                 min="1"
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:outline-none focus:border-violet-500"
+                className="w-full rounded-xl border border-border bg-lilac/50 px-3 py-2 text-sm focus:outline-none focus:border-primary"
               />
             </div>
             <div>
@@ -733,7 +744,7 @@ function PromoCodesSection() {
                 onChange={(e) => setForm((f) => ({ ...f, maxUses: e.target.value }))}
                 placeholder="100"
                 min="1"
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:outline-none focus:border-violet-500"
+                className="w-full rounded-xl border border-border bg-lilac/50 px-3 py-2 text-sm focus:outline-none focus:border-primary"
               />
             </div>
             <div>
@@ -743,11 +754,11 @@ function PromoCodesSection() {
                 type="date"
                 value={form.expiresAt}
                 onChange={(e) => setForm((f) => ({ ...f, expiresAt: e.target.value }))}
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:outline-none focus:border-violet-500"
+                className="w-full rounded-xl border border-border bg-lilac/50 px-3 py-2 text-sm focus:outline-none focus:border-primary"
               />
             </div>
           </div>
-          {error && <div className="text-xs text-red-400">{error}</div>}
+          {error && <div className="text-xs text-red-600">{error}</div>}
           <div className="flex gap-3">
             <button
               id="save-promo-btn"
@@ -758,7 +769,7 @@ function PromoCodesSection() {
             </button>
             <button
               onClick={() => { setShowForm(false); setError(""); }}
-              className="rounded-xl border border-white/10 px-4 py-2 text-sm hover:bg-white/5 transition-colors"
+              className="rounded-xl border border-border px-4 py-2 text-sm hover:bg-lilac transition-colors"
             >
               Cancel
             </button>
@@ -768,12 +779,12 @@ function PromoCodesSection() {
 
       <div className="space-y-3">
         {loading && (
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-8 text-center text-muted-foreground text-sm">
+          <div className="rounded-2xl border border-border bg-lilac/50 p-8 text-center text-muted-foreground text-sm">
             Loading promo codes...
           </div>
         )}
         {!loading && codes.length === 0 && (
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-8 text-center text-muted-foreground text-sm">
+          <div className="rounded-2xl border border-border bg-lilac/50 p-8 text-center text-muted-foreground text-sm">
             No promo codes yet. Create one above.
           </div>
         )}
@@ -787,8 +798,8 @@ function PromoCodesSection() {
               key={c.id}
               className={`flex items-center justify-between rounded-2xl border px-5 py-4 transition-all ${
                 effective
-                  ? "border-white/10 bg-white/5"
-                  : "border-white/5 bg-white/2 opacity-60"
+                  ? "border-border bg-lilac/50"
+                  : "border-border/60 bg-lilac/30 opacity-60"
               }`}
             >
               <div className="flex items-center gap-4 min-w-0">
@@ -818,7 +829,7 @@ function PromoCodesSection() {
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {c.active ? (
-                    <ToggleRight className="h-6 w-6 text-emerald-400" />
+                    <ToggleRight className="h-6 w-6 text-emerald-600" />
                   ) : (
                     <ToggleLeft className="h-6 w-6" />
                   )}
@@ -827,7 +838,7 @@ function PromoCodesSection() {
                   id={`delete-promo-${c.id}`}
                   onClick={() => deleteCode(c.id)}
                   title="Delete"
-                  className="text-muted-foreground hover:text-red-400 transition-colors"
+                  className="text-muted-foreground hover:text-red-600 transition-colors"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -849,10 +860,10 @@ function EventsSection({ events, onDeleteEvent }: { events: AdminEvent[], onDele
         <h2 className="text-xl font-bold mb-0.5">Platform Events</h2>
         <p className="text-sm text-muted-foreground">Manage all events listed on the platform.</p>
       </div>
-      <div className="overflow-x-auto rounded-2xl border border-white/10">
+      <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-white/10 bg-white/5 text-xs text-muted-foreground uppercase tracking-wide">
+            <tr className="border-b border-border bg-lilac/50 text-xs text-muted-foreground uppercase tracking-wide">
               <th className="px-4 py-3 text-left">Event</th>
               <th className="px-4 py-3 text-left">Organiser</th>
               <th className="px-4 py-3 text-left">Date</th>
@@ -864,8 +875,8 @@ function EventsSection({ events, onDeleteEvent }: { events: AdminEvent[], onDele
             {events.map((e, i) => (
               <tr
                 key={e.id}
-                className={`border-b border-white/5 transition-colors hover:bg-white/5 ${
-                  i % 2 === 0 ? "bg-transparent" : "bg-white/2"
+                className={`border-b border-border/60 transition-colors hover:bg-lilac ${
+                  i % 2 === 0 ? "bg-transparent" : "bg-lilac/30"
                 }`}
               >
                 <td className="px-4 py-3 font-medium">{e.title}</td>
@@ -879,7 +890,7 @@ function EventsSection({ events, onDeleteEvent }: { events: AdminEvent[], onDele
                         onDeleteEvent(e.id);
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/20 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-500/20 transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Delete
@@ -910,14 +921,6 @@ function SettingsSection({
   initialSettings: PlatformSettings | null;
   onSettingsUpdated: (s: PlatformSettings) => void;
 }) {
-  const [settings, setSettings] = useState<CommissionSettings>({
-    percent: 0.05,
-    flatUGX: 500,
-  });
-  const [saved, setSaved] = useState(false);
-  const [percentInput, setPercentInput] = useState("");
-  const [flatInput, setFlatInput] = useState("");
-  
   const [platSettings, setPlatSettings] = useState<PlatformSettings | null>(initialSettings);
   const [platSaved, setPlatSaved] = useState(false);
   const [platSaving, setPlatSaving] = useState(false);
@@ -926,151 +929,30 @@ function SettingsSection({
     setPlatSettings(initialSettings);
   }, [initialSettings]);
 
-  useEffect(() => {
-    const s = getCommissionSettings();
-    setSettings(s);
-    setPercentInput((s.percent * 100).toFixed(2));
-    setFlatInput(s.flatUGX.toString());
-  }, []);
-
-  const handleSave = () => {
-    const percent = parseFloat(percentInput) / 100;
-    const flatUGX = parseInt(flatInput, 10);
-    if (isNaN(percent) || percent < 0 || percent > 1) return;
-    if (isNaN(flatUGX) || flatUGX < 0) return;
-    const updated = { percent, flatUGX };
-    setSettings(updated);
-    saveCommissionSettings(updated);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
-  };
-
-  const handleReset = () => {
-    const defaults = { percent: 0.05, flatUGX: 500 };
-    setSettings(defaults);
-    setPercentInput("5.00");
-    setFlatInput("500");
-    saveCommissionSettings(defaults);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
-  };
-
-  // Preview for a sample ticket
+  // Fees are fixed in the database pricing functions (5% + UGX 500 per ticket).
   const samplePrice = 100_000;
-  const commissionAmount = Math.round(samplePrice * settings.percent) + settings.flatUGX;
-  const organizerNet = samplePrice - commissionAmount;
+  const sampleFee = Math.ceil((samplePrice + COMMISSION_FLAT_UGX) / (1 - COMMISSION_PERCENT)) - samplePrice;
 
   return (
     <div className="space-y-8 max-w-2xl">
       <div>
-        <h2 className="text-xl font-bold mb-0.5">Commission Settings</h2>
-        <p className="text-sm text-muted-foreground">
-          Configure how the platform collects fees from every ticket sold. Changes take effect on the next checkout.
+        <h2 className="text-xl font-bold mb-0.5">Settings</h2>
+        <p className="text-sm text-muted-foreground">Fees, maintenance mode and the ticket SMS.</p>
+      </div>
+
+      <div className="rounded-2xl border border-border bg-lilac/50 p-6">
+        <h3 className="font-semibold text-lg">Platform fee</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {Math.round(COMMISSION_PERCENT * 100)}% + {formatUGX(COMMISSION_FLAT_UGX)} per ticket. Each event chooses whether the buyer or the organiser pays it.
         </p>
-      </div>
-
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-6">
-        <div>
-          <label
-            htmlFor="commission-percent"
-            className="block text-sm font-medium mb-1"
-          >
-            Platform Percentage Fee
-          </label>
-          <p className="text-xs text-muted-foreground mb-3">
-            A percentage of gross ticket revenue charged per order.
-          </p>
-          <div className="flex items-center gap-2">
-            <input
-              id="commission-percent"
-              type="number"
-              step="0.01"
-              min="0"
-              max="100"
-              value={percentInput}
-              onChange={(e) => {
-                setPercentInput(e.target.value);
-                setSettings((s) => ({ ...s, percent: parseFloat(e.target.value) / 100 || 0 }));
-              }}
-              className="w-36 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:outline-none focus:border-violet-500"
-            />
-            <span className="text-sm text-muted-foreground">%</span>
-          </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor="commission-flat"
-            className="block text-sm font-medium mb-1"
-          >
-            Flat Fee per Ticket (UGX)
-          </label>
-          <p className="text-xs text-muted-foreground mb-3">
-            A fixed amount charged per individual ticket sold (on top of the percentage).
-          </p>
-          <div className="flex items-center gap-2">
-            <input
-              id="commission-flat"
-              type="number"
-              step="100"
-              min="0"
-              value={flatInput}
-              onChange={(e) => {
-                setFlatInput(e.target.value);
-                setSettings((s) => ({ ...s, flatUGX: parseInt(e.target.value, 10) || 0 }));
-              }}
-              className="w-36 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:outline-none focus:border-violet-500"
-            />
-            <span className="text-sm text-muted-foreground">UGX</span>
-          </div>
-        </div>
-
-        {/* Live preview */}
-        <div className="rounded-xl bg-white/5 border border-white/10 p-4 space-y-2">
-          <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">
-            Preview — {formatUGX(samplePrice)} ticket
-          </div>
-          {[
-            ["Ticket Price", formatUGX(samplePrice)],
-            [
-              `Platform Fee (${(settings.percent * 100).toFixed(2)}% + ${formatUGX(settings.flatUGX)}/ticket)`,
-              formatUGX(commissionAmount),
-            ],
-            ["Organiser Receives", formatUGX(organizerNet)],
-          ].map(([label, value]) => (
-            <div key={label} className="flex justify-between text-sm">
-              <span className="text-muted-foreground">{label}</span>
-              <span className="font-medium tabular-nums">{value}</span>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-3 pt-2">
-          <button
-            id="save-commission-btn"
-            onClick={handleSave}
-            className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
-          >
-            <CalendarCheck className="h-4 w-4" />
-            Save Settings
-          </button>
-          <button
-            id="reset-commission-btn"
-            onClick={handleReset}
-            className="flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm hover:bg-white/5 transition-colors"
-          >
-            <RefreshCcw className="h-3.5 w-3.5" />
-            Reset Defaults
-          </button>
-          {saved && (
-            <span className="text-xs text-emerald-400 font-medium animate-fade-in">
-              ✓ Saved successfully
-            </span>
-          )}
+        <div className="mt-4 space-y-2 rounded-xl border border-border p-4 text-sm">
+          <div className="flex justify-between"><span className="text-muted-foreground">Ticket price</span><span className="tabular-nums">{formatUGX(samplePrice)}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">Service fee</span><span className="tabular-nums">{formatUGX(sampleFee)}</span></div>
+          <div className="flex justify-between font-semibold"><span>Buyer pays (if buyer covers fee)</span><span className="tabular-nums">{formatUGX(samplePrice + sampleFee)}</span></div>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-6">
+      <div className="rounded-2xl border border-border bg-lilac/50 p-6 space-y-6">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-semibold text-lg">Additional Platform Settings</h3>
@@ -1080,7 +962,7 @@ function SettingsSection({
         
         {platSettings ? (
           <div className="space-y-6">
-            <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 p-4">
+            <div className="flex items-center justify-between rounded-xl border border-border bg-lilac/50 p-4">
               <div>
                 <label className="font-medium text-sm">Maintenance Mode</label>
                 <p className="text-xs text-muted-foreground mt-0.5">When active, the public site is disabled for all users except admins.</p>
@@ -1104,7 +986,7 @@ function SettingsSection({
                 value={platSettings.refundPolicy}
                 onChange={(e) => setPlatSettings(s => s ? { ...s, refundPolicy: e.target.value } : s)}
                 placeholder="e.g. All sales are final. No refunds unless the event is cancelled."
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm focus:outline-none focus:border-violet-500 min-h-[80px] resize-y"
+                className="w-full rounded-xl border border-border bg-lilac/50 px-4 py-3 text-sm focus:outline-none focus:border-primary min-h-[80px] resize-y"
               />
             </div>
 
@@ -1117,39 +999,22 @@ function SettingsSection({
                   min="1"
                   value={platSettings.slaHours}
                   onChange={(e) => setPlatSettings(s => s ? { ...s, slaHours: parseInt(e.target.value) || 24 } : s)}
-                  className="w-24 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:outline-none focus:border-violet-500"
+                  className="w-24 rounded-xl border border-border bg-lilac/50 px-3 py-2 text-sm focus:outline-none focus:border-primary"
                 />
                 <span className="text-sm text-muted-foreground">hours</span>
               </div>
             </div>
 
-            <div className="space-y-4 pt-2 border-t border-white/10">
-              <h4 className="font-medium text-sm">Notification Templates</h4>
+            <div className="space-y-4 pt-2 border-t border-border">
+              <h4 className="font-medium text-sm">Ticket SMS</h4>
               <div>
-                <label className="block text-xs text-muted-foreground mb-1.5">Email Subject</label>
-                <input
-                  type="text"
-                  value={platSettings.emailTemplateSubject}
-                  onChange={(e) => setPlatSettings(s => s ? { ...s, emailTemplateSubject: e.target.value } : s)}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:outline-none focus:border-violet-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1.5">Email Body</label>
-                <textarea
-                  value={platSettings.emailTemplateBody}
-                  onChange={(e) => setPlatSettings(s => s ? { ...s, emailTemplateBody: e.target.value } : s)}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm focus:outline-none focus:border-violet-500 min-h-[100px] resize-y"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1.5">SMS Notification</label>
+                <label className="block text-xs text-muted-foreground mb-1.5">Message sent when a payment is approved. The download link and order reference are added automatically.</label>
                 <textarea
                   value={platSettings.smsTemplate}
                   onChange={(e) => setPlatSettings(s => s ? { ...s, smsTemplate: e.target.value } : s)}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm focus:outline-none focus:border-violet-500 min-h-[60px] resize-y"
+                  className="w-full rounded-xl border border-border bg-lilac/50 px-4 py-3 text-sm focus:outline-none focus:border-primary min-h-[60px] resize-y"
                 />
-                <p className="text-[10px] text-muted-foreground mt-1.5">Available variables: {'{{eventName}}'}, {'{{userName}}'}, {'{{ticketTier}}'}</p>
+                <p className="text-xs text-muted-foreground mt-1.5">You can use {'{{eventName}}'}, {'{{userName}}'} and {'{{ticketTier}}'}. Keep it short: SMS is charged per 160 characters.</p>
               </div>
             </div>
 
@@ -1168,8 +1033,8 @@ function SettingsSection({
                       setPlatSaved(true);
                       setTimeout(() => setPlatSaved(false), 3000);
                     }
-                  } catch {
-                    alert("Failed to save settings");
+                  } catch (e) {
+                    alert(e instanceof Error ? e.message : "Settings couldn't be saved.");
                   } finally {
                     setPlatSaving(false);
                   }
@@ -1180,7 +1045,7 @@ function SettingsSection({
                 {platSaving ? "Saving..." : "Save Platform Settings"}
               </button>
               {platSaved && (
-                <span className="text-xs text-emerald-400 font-medium animate-fade-in">
+                <span className="text-xs text-emerald-600 font-medium animate-fade-in">
                   ✓ Saved successfully
                 </span>
               )}
@@ -1204,6 +1069,7 @@ function PaymentVerificationSection() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copiedTransactionId, setCopiedTransactionId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
@@ -1221,21 +1087,31 @@ function PaymentVerificationSection() {
 
   const perform = async (item: ManualVerificationItem, action: "approve" | "reject" | "resend") => {
     let reason = "";
-    if (action === "approve" && !window.confirm(`Approve UGX ${item.total.toLocaleString()} payment for ${item.buyerName}? Tickets will be issued.`)) return;
+    if (action === "approve" && !window.confirm(`Approve UGX ${item.total.toLocaleString()} from ${item.buyerName}? Tickets will be issued and the download link texted to ${item.buyerPhone}.`)) return;
     if (action === "reject") {
       reason = window.prompt("Enter the reason for rejecting this payment:", "Transaction could not be verified")?.trim() || "";
       if (!reason) return;
     }
     setBusyId(item.id);
     setError(null);
+    setNotice(null);
     try {
       const supabase = getSupabaseBrowserClient();
       const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
       const accessToken = data.session?.access_token;
       if (!accessToken) throw new Error("Admin session missing. Please sign in again.");
-      if (action === "approve") await approveAdminPayment({ data: { accessToken, orderId: item.id } });
-      if (action === "reject") await rejectAdminPayment({ data: { accessToken, orderId: item.id, reason, notifyCustomer: true } });
-      if (action === "resend") await resendAdminTicketNotifications({ data: { accessToken, orderId: item.id } });
+      if (action === "approve") {
+        const res = await approveAdminPayment({ data: { accessToken, orderId: item.id } });
+        setNotice(res.smsStatus.sent ? `Approved. ${res.smsStatus.message}` : `Approved, but the SMS failed: ${res.smsStatus.message} Use "Resend ticket SMS" to retry.`);
+      }
+      if (action === "reject") {
+        await rejectAdminPayment({ data: { accessToken, orderId: item.id, reason, notifyCustomer: true } });
+        setNotice("Payment rejected and the buyer notified by SMS.");
+      }
+      if (action === "resend") {
+        const res = await resendAdminTicketNotifications({ data: { accessToken, orderId: item.id } });
+        setNotice(res.sms.sent ? "Ticket SMS sent again." : `SMS failed: ${res.sms.message}`);
+      }
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : `Could not ${action} payment.`);
@@ -1261,7 +1137,7 @@ function PaymentVerificationSection() {
         <p className="mt-1 text-sm text-muted-foreground">Match the submitted transaction ID against your MTN or Airtel statement before approving.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-[1fr_180px_180px]">
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search transaction/reference ID, order, customer or event" className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search transaction ID, order, name, phone or event" className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
         <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-lg border border-border bg-background px-3 py-2 text-sm">
           <option value="pending">Awaiting verification</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All statuses</option>
         </select>
@@ -1270,13 +1146,14 @@ function PaymentVerificationSection() {
         </select>
       </div>
       {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
+      {notice && <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700">{notice}</div>}
       {items.length === 0 ? <div className="rounded-xl border border-border p-8 text-center text-sm text-muted-foreground">No payment submissions match these filters.</div> : (
         <div className="space-y-3">
           {items.map((item) => {
             const pending = ["payment_submitted", "pending", "pending_payment"].includes(item.status);
             return <article key={item.id} className="rounded-xl border border-border bg-card p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div><div className="font-semibold">{item.eventTitle}</div><div className="mt-1 text-xs text-muted-foreground">{item.buyerName} · {item.buyerEmail} · WhatsApp {item.whatsappNumber}</div></div>
+                <div><div className="font-semibold">{item.eventTitle}</div><div className="mt-1 text-sm text-muted-foreground">{item.buyerName} <span aria-hidden>|</span> <a href={`tel:${item.buyerPhone}`} className="underline">{item.buyerPhone}</a></div></div>
                 <div className="text-right"><div className="font-bold">{formatUGX(item.total)}</div><div className="text-xs text-muted-foreground">{item.paymentMethod} · {new Date(item.createdAt).toLocaleString()}</div></div>
               </div>
               <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
@@ -1292,12 +1169,11 @@ function PaymentVerificationSection() {
                   <button disabled={busyId === item.id} onClick={() => perform(item, "approve")} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Approve & issue tickets</button>
                   <button disabled={busyId === item.id} onClick={() => perform(item, "reject")} className="rounded-lg border border-destructive/40 px-3 py-2 text-sm font-semibold text-destructive disabled:opacity-50">Reject</button>
                 </>}
-                {!pending && ["paid", "payment_approved"].includes(item.status) && <button disabled={busyId === item.id} onClick={() => perform(item, "resend")} className="rounded-lg border border-border px-3 py-2 text-sm font-semibold disabled:opacity-50">Retry Ticket PDF / Resend on WhatsApp</button>}
+                {!pending && ["paid", "payment_approved"].includes(item.status) && <button disabled={busyId === item.id} onClick={() => perform(item, "resend")} className="rounded-lg border border-border px-3 py-2 text-sm font-semibold disabled:opacity-50">Resend ticket SMS</button>}
                 <div className="mt-3 grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
                   <div>Ticket PDF: <span className="font-medium text-foreground">{item.ticketGenerationStatus}</span>{item.ticketGenerationError ? ` · ${item.ticketGenerationError}` : ""}</div>
-                  <div>WhatsApp: <span className="font-medium text-foreground">{item.whatsappDeliveryStatus}</span>{item.whatsappRetryCount ? ` · ${item.whatsappRetryCount} attempt(s)` : ""}</div>
-                  {item.whatsappMessageSid && <div className="sm:col-span-2">Twilio SID: <span className="font-mono">{item.whatsappMessageSid}</span></div>}
-                  {item.whatsappDeliveryError && <div className="text-destructive sm:col-span-2">Delivery error: {item.whatsappDeliveryError}</div>}
+                  <div>Ticket SMS: <span className="font-medium text-foreground">{item.smsSentAt ? `sent ${new Date(item.smsSentAt).toLocaleString()}` : item.smsDeliveryStatus}</span></div>
+                  {item.smsError && <div className="text-destructive sm:col-span-2">SMS error: {item.smsError}</div>}
                   {item.verifiedAt && <div>Approved: {new Date(item.verifiedAt).toLocaleString()}</div>}
                   <div>Order number: <span className="font-mono">{item.id.slice(0, 8).toUpperCase()}</span></div>
                   {item.ticketNumbers.length > 0 && <div className="sm:col-span-2">Ticket number(s): <span className="font-mono">{item.ticketNumbers.join(", ")}</span></div>}
@@ -1339,23 +1215,7 @@ function AdminPage() {
 
     load()
       .then(([payoutsRes, organizersRes, ordersRes, eventsRes, settingsRes]) => {
-        let mergedPayouts = payoutsRes;
-        if (typeof window !== "undefined") {
-          const raw = window.localStorage.getItem("bzk-payout-status");
-          if (raw) {
-            try {
-              const statusMap = JSON.parse(raw) as Record<string, { status: PayoutStatus; resolvedAt: string | null }>;
-              mergedPayouts = payoutsRes.map((p) => {
-                const saved = statusMap[p.id];
-                if (saved) {
-                  return { ...p, status: saved.status, resolvedAt: saved.resolvedAt };
-                }
-                return p;
-              });
-            } catch {}
-          }
-        }
-        setPayouts(mergedPayouts);
+        setPayouts(payoutsRes);
         setOrganizers(organizersRes);
         setOrders(ordersRes);
         setAdminEvents(eventsRes);
@@ -1368,7 +1228,12 @@ function AdminPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const stats: AdminStats = computeAdminStats(payouts, orders);
+  const stats: AdminStats = {
+    ...computeAdminStats(payouts, orders),
+    totalOrganizers: organizers.length,
+    totalEvents: adminEvents.length,
+  };
+  const pendingPaymentsCount = orders.filter((o) => o.status === "pending").length;
 
   const handleUpdatePayoutStatus = useCallback(
     async (id: string, status: PayoutStatus) => {
@@ -1460,15 +1325,13 @@ function AdminPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Admin header */}
-      <div className="border-b border-white/10 bg-white/3 backdrop-blur">
+      <div className="border-b border-border bg-card backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500">
-              <Settings2 className="h-5 w-5 text-white" />
-            </div>
+            <img src="/logo.png" alt="" className="h-9 w-9 rounded-xl" />
             <div>
               <div className="font-bold text-sm leading-none">Buzzket Admin</div>
-              <div className="text-xs text-muted-foreground mt-0.5">Platform Management Console</div>
+              <div className="text-xs text-muted-foreground mt-0.5">Support line {SUPPORT_PHONE_DISPLAY}</div>
             </div>
           </div>
           <a
@@ -1493,18 +1356,23 @@ function AdminPage() {
                   className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all whitespace-nowrap relative ${
                     activeTab === tab.id
                       ? "bg-primary/15 text-primary border border-primary/30"
-                      : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                      : "text-muted-foreground hover:bg-lilac hover:text-foreground"
                   }`}
                 >
                   {tab.icon}
                   {tab.label}
+                  {tab.id === "payments" && pendingPaymentsCount > 0 && (
+                    <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-cta text-[10px] font-bold text-cta-foreground px-1">
+                      {pendingPaymentsCount}
+                    </span>
+                  )}
                   {tab.id === "payouts" && pendingCount > 0 && (
-                    <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-yellow-400 text-[10px] font-bold text-black px-1">
+                    <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 text-[10px] font-bold text-black px-1">
                       {pendingCount}
                     </span>
                   )}
                   {tab.id === "organizers" && pendingOrganizersCount > 0 && (
-                    <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-yellow-400 text-[10px] font-bold text-black px-1">
+                    <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 text-[10px] font-bold text-black px-1">
                       {pendingOrganizersCount}
                     </span>
                   )}
@@ -1520,6 +1388,8 @@ function AdminPage() {
                 stats={stats}
                 payouts={payouts}
                 pendingOrganizersCount={pendingOrganizersCount}
+                pendingPaymentsCount={pendingPaymentsCount}
+                onOpenPayments={() => setActiveTab("payments")}
               />
             )}
             {activeTab === "payments" && <PaymentVerificationSection />}

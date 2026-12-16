@@ -86,9 +86,9 @@ function Login() {
           <Logo />
         </Link>
 
-        <h1 className="text-center text-xl font-bold">Welcome back</h1>
+        <h1 className="text-center font-display text-2xl font-bold">Find your tickets</h1>
         <p className="mt-1 text-center text-sm text-muted-foreground">
-          Verify your phone number to access your Buzzket customer account.
+          Sign in with the phone number you used at checkout to see your tickets. You don’t need an account to buy.
         </p>
 
         {!auth.supabaseEnabled && (
@@ -133,7 +133,7 @@ function Login() {
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify & continue"}
               </Button>
             )}
-            <Link to="/admin/login" search={{ redirect: "/admin" }} className="block text-center text-xs text-muted-foreground hover:underline">Staff sign in</Link>
+            <Link to="/admin/login" search={{ redirect: "/admin" }} className="block text-center text-xs text-muted-foreground hover:underline">Organiser or admin? Sign in with email</Link>
             <Link to="/organizer/register" className="block text-center text-xs font-medium text-primary hover:underline">Apply as an organiser</Link>
         </div>
       </Card>

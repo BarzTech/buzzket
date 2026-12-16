@@ -35,7 +35,6 @@ import { Route as EventsEventIdRouteImport } from './routes/events.$eventId'
 import { Route as OrganizerRegisterRouteImport } from './routes/organizer.register'
 import { Route as TicketsVerifyTokenRouteImport } from './routes/tickets.verify.$token'
 import { Route as ApiTicketsDownloadTokenRouteImport } from './routes/api.tickets.download.$token'
-import { Route as ApiWebhooksTwilioWhatsappRouteImport } from './routes/api.webhooks.twilio.whatsapp'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -167,12 +166,6 @@ const ApiTicketsDownloadTokenRoute = ApiTicketsDownloadTokenRouteImport.update({
   path: '/api/tickets/download/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiWebhooksTwilioWhatsappRoute =
-  ApiWebhooksTwilioWhatsappRouteImport.update({
-    id: '/api/webhooks/twilio/whatsapp',
-    path: '/api/webhooks/twilio/whatsapp',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -201,7 +194,6 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof DashboardIndexRoute
   '/tickets/verify/$token': typeof TicketsVerifyTokenRoute
   '/api/tickets/download/$token': typeof ApiTicketsDownloadTokenRoute
-  '/api/webhooks/twilio/whatsapp': typeof ApiWebhooksTwilioWhatsappRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -230,7 +222,6 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardIndexRoute
   '/tickets/verify/$token': typeof TicketsVerifyTokenRoute
   '/api/tickets/download/$token': typeof ApiTicketsDownloadTokenRoute
-  '/api/webhooks/twilio/whatsapp': typeof ApiWebhooksTwilioWhatsappRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -260,7 +251,6 @@ export interface FileRoutesById {
   '/dashboard/': typeof DashboardIndexRoute
   '/tickets/verify/$token': typeof TicketsVerifyTokenRoute
   '/api/tickets/download/$token': typeof ApiTicketsDownloadTokenRoute
-  '/api/webhooks/twilio/whatsapp': typeof ApiWebhooksTwilioWhatsappRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -291,7 +281,6 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/tickets/verify/$token'
     | '/api/tickets/download/$token'
-    | '/api/webhooks/twilio/whatsapp'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -320,7 +309,6 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/tickets/verify/$token'
     | '/api/tickets/download/$token'
-    | '/api/webhooks/twilio/whatsapp'
   id:
     | '__root__'
     | '/'
@@ -349,7 +337,6 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/tickets/verify/$token'
     | '/api/tickets/download/$token'
-    | '/api/webhooks/twilio/whatsapp'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -378,7 +365,6 @@ export interface RootRouteChildren {
   OrganizerRegisterRoute: typeof OrganizerRegisterRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
   ApiTicketsDownloadTokenRoute: typeof ApiTicketsDownloadTokenRoute
-  ApiWebhooksTwilioWhatsappRoute: typeof ApiWebhooksTwilioWhatsappRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -565,13 +551,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTicketsDownloadTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/webhooks/twilio/whatsapp': {
-      id: '/api/webhooks/twilio/whatsapp'
-      path: '/api/webhooks/twilio/whatsapp'
-      fullPath: '/api/webhooks/twilio/whatsapp'
-      preLoaderRoute: typeof ApiWebhooksTwilioWhatsappRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -612,7 +591,6 @@ const rootRouteChildren: RootRouteChildren = {
   OrganizerRegisterRoute: OrganizerRegisterRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   ApiTicketsDownloadTokenRoute: ApiTicketsDownloadTokenRoute,
-  ApiWebhooksTwilioWhatsappRoute: ApiWebhooksTwilioWhatsappRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

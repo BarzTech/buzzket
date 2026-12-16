@@ -15,9 +15,9 @@ const sections = [
     title: "1. Information we collect",
     body: [
       "Account and sign-in details, such as your email address or phone number when you create or access a Buzzket account.",
-      "Ticket purchase details, including attendee name, email address, phone number, selected event, ticket tier, quantity, reservation status, order total, payment method label, and issued QR ticket tokens.",
+      "Ticket purchase details, including attendee name, phone number, selected event, ticket tier, quantity, reservation status, order total, payment method label, and issued QR ticket tokens.",
       "Organizer and event details, including event title, venue, city, date, category, ticket tiers, prices, inventory, images, organizer name, and dashboard activity.",
-      "Payment and checkout information needed to initiate or verify payment through Pesapal. Buzzket does not store full card numbers or mobile money PINs.",
+      "The Mobile Money transaction ID you submit so we can verify your payment. Buzzket never asks for or stores mobile money PINs.",
       "Support messages and operational data, such as the information you submit through contact forms and basic technical logs used to keep the service secure and reliable.",
     ],
   },
@@ -35,8 +35,8 @@ const sections = [
     title: "3. How we share information",
     body: [
       "With event organizers when needed to manage attendance, confirm purchases, resolve ticket issues, or operate event entry.",
-      "With Pesapal and payment partners so that buyers can complete payment and Buzzket can verify payment status.",
-      "With infrastructure, database, authentication, email, storage, and hosting providers that help us operate Buzzket.",
+      "With our SMS provider (Twilio) so we can text you your ticket link and payment updates.",
+      "With infrastructure, database, authentication, SMS, storage, and hosting providers that help us operate Buzzket.",
       "With authorities, regulators, courts, or professional advisers where required by law or necessary to protect Buzzket, users, organizers, or the public.",
       "We do not sell personal information.",
     ],
@@ -102,7 +102,7 @@ function Privacy() {
             <p className="text-sm font-medium uppercase tracking-wide text-primary">Effective date</p>
             <h2 className="mt-2 text-2xl font-bold text-foreground">June 21, 2026</h2>
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
-              This policy is written for Buzzket&apos;s current ticketing product: event discovery, organizer dashboards, online checkout, Pesapal payment verification, QR ticket issuing, and gate scanning.
+              This policy is written for Buzzket&apos;s current ticketing product: event discovery, organizer dashboards, online checkout, Mobile Money payment verification, QR ticket issuing and SMS delivery, and gate scanning.
             </p>
           </Card>
 
@@ -112,7 +112,7 @@ function Privacy() {
               {[
                 [Database, "We collect only what is needed to run ticketing, payments, support, and event operations."],
                 [TicketCheck, "Organizers may receive attendee and ticket details needed to admit guests and manage their events."],
-                [ShieldCheck, "Payments are handled through Pesapal; Buzzket does not store card numbers or mobile money PINs."],
+                [ShieldCheck, "Payments are made with MTN or Airtel Mobile Money; Buzzket never asks for or stores your PIN."],
                 [LockKeyhole, "We use access controls and security policies to protect order, ticket, and account data."],
               ].map(([Icon, text]) => (
                 <div key={text as string} className="flex gap-3 text-sm leading-6 text-muted-foreground">

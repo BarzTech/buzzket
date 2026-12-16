@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { verifyAdminLogin } from "@/lib/data/admin";
+import { getMyRole } from "@/lib/data/my-role";
 
 function safeRedirect(value: unknown): string {
   if (typeof value !== "string") return "/admin";
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/admin_/login")({
   validateSearch: (search: Record<string, unknown>) => ({
     redirect: safeRedirect(search.redirect),
   }),
-  head: () => ({ meta: [{ title: "Admin Sign in - Buzzket" }] }),
+  head: () => ({ meta: [{ title: "Organiser sign in — Buzzket" }] }),
   component: AdminLogin,
 });
 
@@ -50,17 +50,19 @@ function AdminLogin() {
       const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
       if (!data.session?.access_token) {
         await auth.signOut();
-        setError("This account is not authorised for the admin console.");
+        setError("Sign-in didn't complete. Try again.");
         return;
       }
-      try {
-        await verifyAdminLogin({ data: { accessToken: data.session.access_token } });
-      } catch {
+      // Admins go to the console; organisers (approved or awaiting approval) to their dashboard.
+      const { role } = await getMyRole({ data: { accessToken: data.session.access_token } });
+      if (role === "admin") {
+        navigate({ to: redirect === "/dashboard" ? "/dashboard" : redirect.startsWith("/admin") ? redirect : "/admin" });
+      } else if (role === "organizer") {
+        navigate({ to: redirect.startsWith("/admin") ? "/dashboard" : redirect });
+      } else {
         await auth.signOut();
-        setError("This account is not authorised for the admin console.");
-        return;
+        setError("This email isn't linked to an organiser or admin account. Buyers don't need an account: just pick an event and pay.");
       }
-      navigate({ to: redirect });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Admin sign-in failed. Check your connection and try again.");
     } finally {
@@ -84,15 +86,15 @@ function AdminLogin() {
         <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-xl bg-primary/10">
           <ShieldCheck className="h-6 w-6 text-primary" />
         </div>
-        <h1 className="text-center text-xl font-bold">Admin sign in</h1>
+        <h1 className="text-center font-display text-2xl font-bold">Organiser & admin sign in</h1>
         <p className="mt-1 text-center text-sm text-muted-foreground">
-          Use an account with the admin role.
+          Use the email and password you registered with. Buying tickets doesn’t need an account.
         </p>
 
         {!auth.supabaseEnabled && (
           <Alert variant="destructive" className="mt-4">
             <AlertDescription className="text-xs">
-              Supabase is not configured. Admin sign-in is disabled until launch environment variables are set.
+              Sign-in is unavailable right now. Try again shortly.
             </AlertDescription>
           </Alert>
         )}
@@ -105,7 +107,7 @@ function AdminLogin() {
 
         <form className="mt-6 space-y-4" onSubmit={onSubmit}>
           <div>
-            <Label htmlFor="admin-email">Admin email</Label>
+            <Label htmlFor="admin-email">Email</Label>
             <Input id="admin-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" disabled={busy} />
           </div>
           <div>
@@ -118,7 +120,7 @@ function AdminLogin() {
             disabled={busy || !email || !password}
             className="w-full bg-cta text-cta-foreground hover:bg-cta/90 font-semibold"
           >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign in to admin"}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign in"}
           </Button>
         </form>
         <Link to="/admin/security" className="mt-4 block text-center text-xs text-muted-foreground underline">Set up a recovery phone (signed-in staff)</Link>

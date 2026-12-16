@@ -1,14 +1,16 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 
-/** Accept international numbers only and return a canonical E.164 value. */
-export function normalizeWhatsAppNumber(input: string): string {
+/**
+ * Returns a canonical E.164 phone number. Ugandan local numbers such as
+ * 0701234567 are accepted and converted to +256701234567; numbers from other
+ * countries must include their +country code.
+ */
+export function normalizePhoneNumber(input: string): string {
   const value = input.trim();
-  if (!value.startsWith("+")) {
-    throw new Error("Enter your WhatsApp number with the international country code, for example +256701234567.");
-  }
-  const parsed = parsePhoneNumberFromString(value);
+  if (!value) throw new Error("Enter your phone number, for example 0701 234 567.");
+  const parsed = parsePhoneNumberFromString(value, "UG");
   if (!parsed?.isValid() || parsed.number.length < 9 || parsed.number.length > 16) {
-    throw new Error("Enter a valid international WhatsApp number, for example +256701234567.");
+    throw new Error("Enter a valid phone number, for example 0701 234 567 or +256701234567.");
   }
   return parsed.number;
 }

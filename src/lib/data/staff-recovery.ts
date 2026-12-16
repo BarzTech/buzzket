@@ -4,13 +4,13 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createServerFn } from "@tanstack/react-start";
 
-import { normalizeWhatsAppNumber } from "../payments/phone";
+import { normalizePhoneNumber } from "../payments/phone";
 import { isEligibleStaffRecoveryAccount } from "../auth/staff-recovery";
 import { getSupabaseAdmin } from "../supabase/server";
 import type { Database } from "../supabase/types";
 
 const neutralRequest = { ok: true as const };
-const genericOtpError = "That code is invalid or expired. If you cannot receive a code, contact Buzzket support for authorized account recovery.";
+const genericOtpError = "That code is invalid or expired. If you cannot receive a code, call Buzzket support on +256 727 976 626 for account recovery.";
 
 function sha256(value: string) {
   return createHash("sha256").update(value).digest("hex");
@@ -168,8 +168,8 @@ export const auditStaffRecoveryPhoneChange = createServerFn({ method: "POST" })
     }
     const { error: auditError } = await admin.from("staff_recovery_phone_audit").insert({
       user_id: result.user.id,
-      phone_hash: sha256(normalizeWhatsAppNumber(result.user.phone)),
+      phone_hash: sha256(normalizePhoneNumber(result.user.phone)),
     });
-    if (auditError) throw new Error("The verified number could not be recorded. Contact Buzzket support.");
+    if (auditError) throw new Error("The verified number could not be recorded. Call Buzzket support on +256 727 976 626.");
     return { ok: true };
   });
